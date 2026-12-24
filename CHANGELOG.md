@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-24
+
+First release for Zig 0.17.1; v2.3.0 was the last one for Zig 0.15.2. Clock-derived seeds are now
+required `seed` options and returned lists are unmanaged, so callers have to change code.
+
+### Breaking changes at a glance
+Compared with v2.3.0, function by function. The sections below explain most of them.
+- A required `.{ .seed = u64 }` option: `SkipList.init` and `.fromSlice` (`initWithSeed` is gone),
+  `ConcurrentSkipList.init`, `RobinHoodHashMap` and `CuckooHashMap` `init` and `initCapacity`, and
+  `CuckooFilter.init`. A trailing `seed: u64`: `SliceBuilder.toSkipList` and `.toHashMap`. The
+  `bogoSort*` functions take `seed` too, and return `void` (`bogoSortBounded` returns an error).
+- An `io: std.Io` argument: `NDArray.save`, `.load`, `.toCSV` and `.fromCSV`,
+  `ConcurrentSkipList.insert` and `.remove`, and `WorkStealingDeque.push`.
+- `deinit` takes the allocator: `BinPackingResult`, `TspResult`, the palindrome
+  `PartitionResult`, the Voronoi `Cell` (its `init` no longer takes one), the result of
+  `bentley_ottmann`, and the results of `mapReduce`, `groupBy` and `partition`.
+- A new error union: the `strandSort*` functions, `BlockSort.sort` and the
+  `compat.silica_btree` `iterator`. The BLAS level 2 and 3 routines have larger error sets.
+- Removed: `ExponentialModifiedGaussian` (use `ExGaussian`, the same distribution),
+  `machine_learning.TRPOConfig` and the duplicate per-file distributions under
+  `src/stats/distributions/`.
+
+### Known issues
+- 81 files under `src/` compile but have 343 failing tests that no earlier release ever ran. They
+  are left out of `zig build test`. Some of the tests are wrong; others show real bugs in public
+  types, such as double frees in `PersistentArray` and `PersistentRBTree` and wrong results from
+  `DaryHeap(4)`, `jumpSearch`, `fibonacciSearch` and `LinearRegression`. The list per file is in
+  pull request #91.
+- `prime.isPerfectPower` panics on large inputs, and `AutoConsistentHashRing.removeNode` does not
+  compile.
+- `zig build example` and `zig build example-timeseries` do not compile, and
+  `examples/migrations/zoltraak_sortedset/before.zig` crashes on exit with a double free.
+
 ### Added
 - `zig build tidy`: the kingdom reference Tiger Style lint (line length, function length with a
   shrink-only baseline, a ban list, doc headers, file length), vendored into `tools/tidy.zig`.
@@ -35,7 +68,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `algorithms/string.zig` and `algorithms/dynamic_programming.zig` had 11 such re-exports, now
   pointed at the real declarations or removed. `src/root.zig` does not export these two files.
 - README: Zig 0.17 badge and text, 209 distributions, about 22,000 test blocks, install note for the
-  v2.3.0 tag (Zig 0.15.2) versus `main` (Zig 0.17.1), v2.0 roadmap ticked, next release is v3.0.0.
+  v2.3.0 tag (Zig 0.15.2) versus `main` (Zig 0.17.1), v2.0 roadmap ticked.
 - All 11 `algorithms/compression/*` files now run their tests under `zig build test`; `bwt`,
   `deflate`, `delta`, `huffman`, `lz77`, `lzss`, `rle` and `snappy` did not compile on Zig 0.16.
   Breaking: `rle.encode`, `delta.encode*`, `lz77.encode` and `lzss.encode*` return unmanaged lists
