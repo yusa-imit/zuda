@@ -53,7 +53,6 @@
 /// const predictions = try stacking.predict(X_test);
 /// defer allocator.free(predictions);
 /// ```
-
 const std = @import("std");
 const testing = std.testing;
 const Allocator = std.mem.Allocator;
@@ -115,7 +114,6 @@ pub fn StackingRegressor(comptime T: type) type {
                     .max_depth = base_cfg.max_depth,
                     .min_samples_split = base_cfg.min_samples_split,
                     .min_samples_leaf = 1,
-                    .criterion = .mse,
                 });
             }
 
@@ -163,11 +161,11 @@ pub fn StackingRegressor(comptime T: type) type {
 
             // Step 2: Train base estimators on full training set
             for (self.base_estimators) |*est| {
-                try est.fit(X, y);
+                try est.fit(X, y, .mse);
             }
 
             // Step 3: Train meta-model on base predictions
-            try self.meta_model.fit(meta_features, y);
+            try self.meta_model.fitOLS(meta_features, y);
 
             self.fitted = true;
         }
@@ -203,15 +201,15 @@ pub fn StackingRegressor(comptime T: type) type {
                 const val_end = if (fold_idx == n_folds - 1) n_samples else (fold_idx + 1) * fold_size;
 
                 // Split into train/validation folds
-                var train_X = std.ArrayList([]const T).init(self.allocator);
-                defer train_X.deinit();
-                var train_y = std.ArrayList(T).init(self.allocator);
-                defer train_y.deinit();
+                var train_X: std.ArrayList([]const T) = .empty;
+                defer train_X.deinit(self.allocator);
+                var train_y: std.ArrayList(T) = .empty;
+                defer train_y.deinit(self.allocator);
 
                 for (0..n_samples) |i| {
                     if (i < val_start or i >= val_end) {
-                        try train_X.append(X[i]);
-                        try train_y.append(y[i]);
+                        try train_X.append(self.allocator, X[i]);
+                        try train_y.append(self.allocator, y[i]);
                     }
                 }
 
@@ -223,17 +221,14 @@ pub fn StackingRegressor(comptime T: type) type {
                         .max_depth = self.config.base_configs[est_idx].max_depth,
                         .min_samples_split = self.config.base_configs[est_idx].min_samples_split,
                         .min_samples_leaf = 1,
-                        .criterion = .mse,
                     });
                     defer fold_est.deinit();
 
-                    try fold_est.fit(train_X.items, train_y.items);
+                    try fold_est.fit(train_X.items, train_y.items, .mse);
 
                     // Predict on validation fold (out-of-fold predictions)
                     for (val_start..val_end) |i| {
-                        const pred = try fold_est.predict(&[_][]const T{X[i]});
-                        defer self.allocator.free(pred);
-                        meta_features[i][est_idx] = pred[0];
+                        meta_features[i][est_idx] = try fold_est.predict(X[i]);
                     }
                 }
             }
@@ -267,14 +262,12 @@ pub fn StackingRegressor(comptime T: type) type {
 
             for (0..n_samples) |i| {
                 for (self.base_estimators, 0..) |*est, est_idx| {
-                    const pred = try est.predict(&[_][]const T{X[i]});
-                    defer self.allocator.free(pred);
-                    base_predictions[i][est_idx] = pred[0];
+                    base_predictions[i][est_idx] = try est.predict(X[i]);
                 }
             }
 
             // Step 2: Meta-model predicts from base predictions
-            const final_predictions = try self.meta_model.predict(base_predictions);
+            const final_predictions = try self.meta_model.predict(base_predictions, self.allocator);
             return final_predictions;
         }
 
@@ -287,7 +280,6 @@ pub fn StackingRegressor(comptime T: type) type {
                     .max_depth = 10,
                     .min_samples_split = 2,
                     .min_samples_leaf = 1,
-                    .criterion = .mse,
                 });
             }
             self.meta_model.deinit();
@@ -295,6 +287,11 @@ pub fn StackingRegressor(comptime T: type) type {
             self.fitted = false;
         }
     };
+}
+
+/// Meta-model of the classifier with the settings its unit tests train with.
+fn initMetaClassifier(comptime T: type, allocator: Allocator) LogisticRegression(T) {
+    return LogisticRegression(T).init(allocator, 0.1, 0.01, 1000, 1e-6);
 }
 
 /// Stacking Classifier
@@ -347,11 +344,10 @@ pub fn StackingClassifier(comptime T: type) type {
                     .max_depth = base_cfg.max_depth,
                     .min_samples_split = base_cfg.min_samples_split,
                     .min_samples_leaf = 1,
-                    .criterion = .gini,
                 });
             }
 
-            const meta = LogisticRegression(T).init(allocator);
+            const meta = initMetaClassifier(T, allocator);
 
             return Self{
                 .allocator = allocator,
@@ -381,8 +377,13 @@ pub fn StackingClassifier(comptime T: type) type {
             }
             self.n_classes = max_class + 1;
 
+            // The trees take class labels as T.
+            const tree_labels = try self.allocator.alloc(T, y.len);
+            defer self.allocator.free(tree_labels);
+            for (tree_labels, y) |*tree_label, label| tree_label.* = @floatFromInt(label);
+
             // Step 1: Generate out-of-fold predictions
-            const meta_features = try self.generateMetaFeatures(X, y);
+            const meta_features = try self.generateMetaFeatures(X, tree_labels);
             defer {
                 for (meta_features) |row| {
                     self.allocator.free(row);
@@ -392,18 +393,20 @@ pub fn StackingClassifier(comptime T: type) type {
 
             // Step 2: Train base estimators on full training set
             for (self.base_estimators) |*est| {
-                try est.fit(X, y);
+                try est.fit(X, tree_labels, .gini);
             }
 
             // Step 3: Train meta-model on base predictions
-            // Convert meta-features to binary format for logistic regression
-            try self.meta_model.fit(meta_features, y);
+            const meta_labels = try self.allocator.alloc(i32, y.len);
+            defer self.allocator.free(meta_labels);
+            for (meta_labels, y) |*meta_label, label| meta_label.* = @intCast(label);
+            try self.meta_model.fit(meta_features, meta_labels);
 
             self.fitted = true;
         }
 
         /// Generate out-of-fold predictions via k-fold CV
-        fn generateMetaFeatures(self: *Self, X: []const []const T, y: []const usize) ![][]T {
+        fn generateMetaFeatures(self: *Self, X: []const []const T, y: []const T) ![][]T {
             const n_samples = X.len;
             const n_estimators = self.base_estimators.len;
             const n_folds = self.config.n_folds;
@@ -426,15 +429,15 @@ pub fn StackingClassifier(comptime T: type) type {
                 const val_start = fold_idx * fold_size;
                 const val_end = if (fold_idx == n_folds - 1) n_samples else (fold_idx + 1) * fold_size;
 
-                var train_X = std.ArrayList([]const T).init(self.allocator);
-                defer train_X.deinit();
-                var train_y = std.ArrayList(usize).init(self.allocator);
-                defer train_y.deinit();
+                var train_X: std.ArrayList([]const T) = .empty;
+                defer train_X.deinit(self.allocator);
+                var train_y: std.ArrayList(T) = .empty;
+                defer train_y.deinit(self.allocator);
 
                 for (0..n_samples) |i| {
                     if (i < val_start or i >= val_end) {
-                        try train_X.append(X[i]);
-                        try train_y.append(y[i]);
+                        try train_X.append(self.allocator, X[i]);
+                        try train_y.append(self.allocator, y[i]);
                     }
                 }
 
@@ -444,16 +447,13 @@ pub fn StackingClassifier(comptime T: type) type {
                         .max_depth = self.config.base_configs[est_idx].max_depth,
                         .min_samples_split = self.config.base_configs[est_idx].min_samples_split,
                         .min_samples_leaf = 1,
-                        .criterion = .gini,
                     });
                     defer fold_est.deinit();
 
-                    try fold_est.fit(train_X.items, train_y.items);
+                    try fold_est.fit(train_X.items, train_y.items, .gini);
 
                     for (val_start..val_end) |i| {
-                        const pred = try fold_est.predict(&[_][]const T{X[i]});
-                        defer self.allocator.free(pred);
-                        meta_features[i][est_idx] = @floatFromInt(pred[0]);
+                        meta_features[i][est_idx] = try fold_est.predict(X[i]);
                     }
                 }
             }
@@ -483,13 +483,15 @@ pub fn StackingClassifier(comptime T: type) type {
 
             for (0..n_samples) |i| {
                 for (self.base_estimators, 0..) |*est, est_idx| {
-                    const pred = try est.predict(&[_][]const T{X[i]});
-                    defer self.allocator.free(pred);
-                    base_predictions[i][est_idx] = @floatFromInt(pred[0]);
+                    base_predictions[i][est_idx] = try est.predict(X[i]);
                 }
             }
 
-            const final_predictions = try self.meta_model.predict(base_predictions);
+            const final_predictions = try self.allocator.alloc(usize, n_samples);
+            errdefer self.allocator.free(final_predictions);
+            for (final_predictions, base_predictions) |*final_prediction, row| {
+                final_prediction.* = @intCast(try self.meta_model.predict(row));
+            }
             return final_predictions;
         }
 
@@ -501,11 +503,10 @@ pub fn StackingClassifier(comptime T: type) type {
                     .max_depth = 10,
                     .min_samples_split = 2,
                     .min_samples_leaf = 1,
-                    .criterion = .gini,
                 });
             }
             self.meta_model.deinit();
-            self.meta_model = LogisticRegression(T).init(self.allocator);
+            self.meta_model = initMetaClassifier(T, self.allocator);
             self.n_classes = 0;
             self.fitted = false;
         }
@@ -579,8 +580,8 @@ test "stacking regressor: quadratic pattern" {
 
     // y = x²
     const X = [_][]const f64{
-        &[_]f64{1.0}, &[_]f64{2.0}, &[_]f64{3.0}, &[_]f64{4.0},
-        &[_]f64{5.0}, &[_]f64{6.0}, &[_]f64{7.0}, &[_]f64{8.0},
+        &[_]f64{1.0}, &[_]f64{2.0},  &[_]f64{3.0},  &[_]f64{4.0},
+        &[_]f64{5.0}, &[_]f64{6.0},  &[_]f64{7.0},  &[_]f64{8.0},
         &[_]f64{9.0}, &[_]f64{10.0}, &[_]f64{11.0}, &[_]f64{12.0},
     };
     const y = [_]f64{ 1.0, 4.0, 9.0, 16.0, 25.0, 36.0, 49.0, 64.0, 81.0, 100.0, 121.0, 144.0 };
@@ -796,22 +797,22 @@ test "stacking regressor: large dataset" {
     defer stacking.deinit();
 
     // Generate 100 samples: y = 3x + 2
-    var X_list = std.ArrayList([]const f64).init(allocator);
+    var X_list: std.ArrayList([]const f64) = .empty;
     defer {
         for (X_list.items) |row| {
             allocator.free(row);
         }
-        X_list.deinit();
+        X_list.deinit(allocator);
     }
-    var y_list = std.ArrayList(f64).init(allocator);
-    defer y_list.deinit();
+    var y_list: std.ArrayList(f64) = .empty;
+    defer y_list.deinit(allocator);
 
     for (0..100) |i| {
         const x = @as(f64, @floatFromInt(i)) / 10.0;
         const row = try allocator.alloc(f64, 1);
         row[0] = x;
-        try X_list.append(row);
-        try y_list.append(3.0 * x + 2.0);
+        try X_list.append(allocator, row);
+        try y_list.append(allocator, 3.0 * x + 2.0);
     }
 
     try stacking.fit(X_list.items, y_list.items);

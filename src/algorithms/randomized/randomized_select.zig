@@ -113,11 +113,11 @@ pub fn topK(
     return array[array.len - k ..];
 }
 
-fn lessThanI32(_: void, a: i32, b: i32) bool {
+fn lessThanI32(a: i32, b: i32) bool {
     return a < b;
 }
 
-fn lessThanU32(_: void, a: u32, b: u32) bool {
+fn lessThanU32(a: u32, b: u32) bool {
     return a < b;
 }
 
@@ -186,7 +186,7 @@ test "randomized_select: with duplicates" {
 }
 
 test "randomized_select: large array" {
-    const prng = std.Random.DefaultPrng.init(777);
+    var prng = std.Random.DefaultPrng.init(777);
     const random = prng.random();
 
     const array = try testing.allocator.alloc(u32, 1000);
@@ -326,7 +326,7 @@ test "randomized_select: already sorted descending" {
 }
 
 test "randomized_select: stress test" {
-    const prng = std.Random.DefaultPrng.init(999);
+    var prng = std.Random.DefaultPrng.init(999);
     const random = prng.random();
 
     const array = try testing.allocator.alloc(i32, 500);
@@ -351,7 +351,7 @@ test "randomized_select: stress test" {
         defer testing.allocator.free(sorted);
         @memcpy(sorted, array);
 
-        std.mem.sort(i32, sorted, {}, lessThanI32);
+        std.mem.sort(i32, sorted, {}, std.sort.asc(i32));
         try testing.expectEqual(sorted[k], result);
     }
 }

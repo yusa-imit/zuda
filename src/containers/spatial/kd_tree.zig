@@ -215,7 +215,7 @@ pub fn KDTree(
         /// Caller owns the returned slice and must free it.
         /// Time: O(n) worst case | Space: O(n) for results
         pub fn rangeSearch(self: *const Self, allocator: Allocator, query: T, radius: CoordType) ![]T {
-            var results: ArrayList(T) = .{};
+            var results: ArrayList(T) = .empty;
             errdefer results.deinit(allocator);
 
             const radius_sq = radius * radius;
@@ -318,7 +318,7 @@ pub fn KDTree(
         /// Time: O(1) to create | Space: O(log n) for stack
         pub fn iterator(self: *const Self, allocator: Allocator) Iterator {
             return Iterator{
-                .stack = .{},
+                .stack = .empty,
                 .allocator = allocator,
                 .current = self.root,
             };

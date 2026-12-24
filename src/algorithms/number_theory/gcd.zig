@@ -237,7 +237,7 @@ test "solveDiophantine - solvable case" {
 
 test "solveDiophantine - unsolvable case" {
     // gcd(35,15) = 5, which doesn't divide 6
-    try testing.expectEqual(@as(?struct { x: i64, y: i64 }, null), solveDiophantine(i64, 35, 15, 6));
+    try testing.expect(solveDiophantine(i64, 35, 15, 6) == null);
 }
 
 test "solveDiophantine - various cases" {

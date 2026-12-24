@@ -64,9 +64,9 @@ pub fn LogisticRegression(comptime T: type) type {
         pub fn init(allocator: Allocator, learning_rate: T, l2_lambda: T, max_iter: usize, tolerance: T) Self {
             return .{
                 .allocator = allocator,
-                .weights = ArrayList(ArrayList(T)).init(allocator),
-                .biases = ArrayList(T).init(allocator),
-                .classes = ArrayList(i32).init(allocator),
+                .weights = .empty,
+                .biases = .empty,
+                .classes = .empty,
                 .n_features = 0,
                 .learning_rate = learning_rate,
                 .l2_lambda = l2_lambda,
@@ -80,11 +80,11 @@ pub fn LogisticRegression(comptime T: type) type {
         /// Time: O(k × m) | Space: O(1)
         pub fn deinit(self: *Self) void {
             for (self.weights.items) |*weight_vec| {
-                weight_vec.deinit();
+                weight_vec.deinit(self.allocator);
             }
-            self.weights.deinit();
-            self.biases.deinit();
-            self.classes.deinit();
+            self.weights.deinit(self.allocator);
+            self.biases.deinit(self.allocator);
+            self.classes.deinit(self.allocator);
         }
 
         /// Train the classifier using gradient descent
@@ -110,24 +110,24 @@ pub fn LogisticRegression(comptime T: type) type {
             self.classes.clearRetainingCapacity();
             var class_iter = class_set.keyIterator();
             while (class_iter.next()) |label| {
-                try self.classes.append(label.*);
+                try self.classes.append(self.allocator, label.*);
             }
             std.mem.sort(i32, self.classes.items, {}, std.sort.asc(i32));
             self.n_classes = self.classes.items.len;
 
             // Initialize weights and biases
             for (self.weights.items) |*weight_vec| {
-                weight_vec.deinit();
+                weight_vec.deinit(self.allocator);
             }
             self.weights.clearRetainingCapacity();
             self.biases.clearRetainingCapacity();
 
             // One-vs-Rest strategy for multiclass
             for (0..self.n_classes) |_| {
-                var weight_vec = ArrayList(T).init(self.allocator);
-                try weight_vec.appendNTimes(0.0, self.n_features);
-                try self.weights.append(weight_vec);
-                try self.biases.append(0.0);
+                var weight_vec: ArrayList(T) = .empty;
+                try weight_vec.appendNTimes(self.allocator, 0.0, self.n_features);
+                try self.weights.append(self.allocator, weight_vec);
+                try self.biases.append(self.allocator, 0.0);
             }
 
             // Train each binary classifier
@@ -136,9 +136,9 @@ pub fn LogisticRegression(comptime T: type) type {
 
                 // Create binary labels: 1 if class matches, 0 otherwise
                 var binary_y = try ArrayList(T).initCapacity(self.allocator, n_samples);
-                defer binary_y.deinit();
+                defer binary_y.deinit(self.allocator);
                 for (y) |label| {
-                    try binary_y.append(if (label == target_class) 1.0 else 0.0);
+                    try binary_y.append(self.allocator, if (label == target_class) 1.0 else 0.0);
                 }
 
                 // Gradient descent
@@ -146,8 +146,8 @@ pub fn LogisticRegression(comptime T: type) type {
                 for (0..self.max_iter) |iter| {
                     var loss: T = 0.0;
                     var grad_w = try ArrayList(T).initCapacity(self.allocator, self.n_features);
-                    defer grad_w.deinit();
-                    try grad_w.appendNTimes(0.0, self.n_features);
+                    defer grad_w.deinit(self.allocator);
+                    try grad_w.appendNTimes(self.allocator, 0.0, self.n_features);
                     var grad_b: T = 0.0;
 
                     // Compute gradients
@@ -223,12 +223,12 @@ pub fn LogisticRegression(comptime T: type) type {
         /// Predict class labels for multiple samples
         /// Time: O(n × k × m) | Space: O(n)
         pub fn predictBatch(self: *const Self, X: []const []const T, allocator: Allocator) !ArrayList(i32) {
-            var predictions = ArrayList(i32).init(allocator);
-            errdefer predictions.deinit();
+            var predictions: ArrayList(i32) = .empty;
+            errdefer predictions.deinit(allocator);
 
             for (X) |x| {
                 const pred = try self.predict(x);
-                try predictions.append(pred);
+                try predictions.append(allocator, pred);
             }
 
             return predictions;
@@ -240,17 +240,17 @@ pub fn LogisticRegression(comptime T: type) type {
         pub fn predictProba(self: *const Self, x: []const T, allocator: Allocator) !ArrayList(T) {
             if (x.len != self.n_features) return error.InvalidFeatureCount;
 
-            var probas = ArrayList(T).init(allocator);
-            errdefer probas.deinit();
+            var probas: ArrayList(T) = .empty;
+            errdefer probas.deinit(allocator);
 
             // Compute logits for all classes
             var logits = try ArrayList(T).initCapacity(allocator, self.n_classes);
-            defer logits.deinit();
+            defer logits.deinit(allocator);
 
             var max_logit: T = -math.inf(T);
             for (0..self.n_classes) |class_idx| {
                 const z = self.computeLogit(x, class_idx);
-                try logits.append(z);
+                try logits.append(allocator, z);
                 max_logit = @max(max_logit, z);
             }
 
@@ -262,12 +262,12 @@ pub fn LogisticRegression(comptime T: type) type {
                 }
 
                 for (logits.items) |z| {
-                    try probas.append(@exp(z - max_logit) / sum_exp);
+                    try probas.append(allocator, @exp(z - max_logit) / sum_exp);
                 }
             } else {
                 // Binary: sigmoid
                 for (logits.items) |z| {
-                    try probas.append(sigmoid(T, z));
+                    try probas.append(allocator, sigmoid(T, z));
                 }
             }
 
@@ -375,7 +375,7 @@ test "LogisticRegression: probability predictions" {
 
     // Test probability predictions
     var probas = try lr.predictProba(&[_]f64{ 1.5, 2.5 }, testing.allocator);
-    defer probas.deinit();
+    defer probas.deinit(testing.allocator);
 
     // Should have probabilities for each class
     try expectEqual(@as(usize, 2), probas.items.len);
@@ -413,7 +413,7 @@ test "LogisticRegression: batch predictions" {
     };
 
     var predictions = try lr.predictBatch(&X_test, testing.allocator);
-    defer predictions.deinit();
+    defer predictions.deinit(testing.allocator);
 
     try expectEqual(@as(usize, 2), predictions.items.len);
     try expectEqual(@as(i32, 0), predictions.items[0]);

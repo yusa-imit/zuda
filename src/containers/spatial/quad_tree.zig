@@ -73,7 +73,7 @@ pub fn QuadTree(
             const root = try allocator.create(Node);
             root.* = .{
                 .bounds = bounds,
-                .points = .{},
+                .points = .empty,
                 .children = null,
                 .is_leaf = true,
             };
@@ -161,7 +161,7 @@ pub fn QuadTree(
                 children[i] = try self.allocator.create(Node);
                 children[i].* = .{
                     .bounds = node.bounds.quadrant(@intCast(i)),
-                    .points = .{},
+                    .points = .empty,
                     .children = null,
                     .is_leaf = true,
                 };
@@ -177,7 +177,7 @@ pub fn QuadTree(
             }
 
             node.points.deinit(self.allocator);
-            node.points = .{};
+            node.points = .empty;
             node.children = children;
             node.is_leaf = false;
         }
@@ -185,7 +185,7 @@ pub fn QuadTree(
         /// Queries all points within the specified rectangle.
         /// Time: O(k + log n), k = output size | Space: O(k)
         pub fn rangeQuery(self: *const Self, allocator: std.mem.Allocator, range: Rect) !std.ArrayList(T) {
-            var result: std.ArrayList(T) = .{};
+            var result: std.ArrayList(T) = .empty;
             errdefer result.deinit(allocator);
 
             if (self.root) |root| {
@@ -949,12 +949,12 @@ test "QuadTree: range query after forced subdivision" {
     defer tree.deinit();
 
     // Insert 6 points, spreading across quadrants
-    try tree.insert(.{ .x = 5, .y = 5, .id = 1 });     // SW
-    try tree.insert(.{ .x = 5, .y = 95, .id = 2 });    // NW
-    try tree.insert(.{ .x = 95, .y = 5, .id = 3 });    // SE
-    try tree.insert(.{ .x = 95, .y = 95, .id = 4 });   // NE
-    try tree.insert(.{ .x = 50, .y = 50, .id = 5 });   // Center
-    try tree.insert(.{ .x = 25, .y = 25, .id = 6 });   // SW-ish
+    try tree.insert(.{ .x = 5, .y = 5, .id = 1 }); // SW
+    try tree.insert(.{ .x = 5, .y = 95, .id = 2 }); // NW
+    try tree.insert(.{ .x = 95, .y = 5, .id = 3 }); // SE
+    try tree.insert(.{ .x = 95, .y = 95, .id = 4 }); // NE
+    try tree.insert(.{ .x = 50, .y = 50, .id = 5 }); // Center
+    try tree.insert(.{ .x = 25, .y = 25, .id = 6 }); // SW-ish
 
     // Query small rect [0, 30] × [0, 30] should include id=1 and id=6
     const query = QT.Rect{ .min_x = 0, .max_x = 30, .min_y = 0, .max_y = 30 };

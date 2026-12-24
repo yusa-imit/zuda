@@ -48,7 +48,6 @@
 /// - Slower training than LightGBM (ordered boosting overhead)
 /// - Uses more memory during training (permutation storage)
 /// - Symmetric trees can be less flexible than asymmetric trees
-
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 
@@ -114,7 +113,7 @@ pub fn CatBoost(comptime T: type) type {
             var prng = std.Random.DefaultPrng.init(config.random_seed);
             return Self{
                 .allocator = allocator,
-                .trees = std.ArrayList(SymmetricTree).init(allocator),
+                .trees = .empty,
                 .learning_rate = config.learning_rate,
                 .n_trees = config.n_trees,
                 .max_depth = config.max_depth,
@@ -129,7 +128,7 @@ pub fn CatBoost(comptime T: type) type {
             for (self.trees.items) |*tree| {
                 tree.deinit();
             }
-            self.trees.deinit();
+            self.trees.deinit(self.allocator);
         }
 
         /// Train CatBoost model
@@ -613,13 +612,13 @@ test "CatBoost: large dataset" {
     const allocator = std.testing.allocator;
 
     // Generate larger dataset
-    var X_data = std.ArrayList([]f64).init(allocator);
+    var X_data: std.ArrayList([]f64) = .empty;
     defer {
         for (X_data.items) |row| allocator.free(row);
-        X_data.deinit();
+        X_data.deinit(allocator);
     }
-    var y_data = std.ArrayList(f64).init(allocator);
-    defer y_data.deinit();
+    var y_data: std.ArrayList(f64) = .empty;
+    defer y_data.deinit(allocator);
 
     var prng = std.Random.DefaultPrng.init(12345);
     const rand = prng.random();

@@ -39,12 +39,12 @@ pub fn isPrime(comptime T: type, n: T) bool {
 /// Example:
 /// ```zig
 /// var primes = try sieveOfEratosthenes(allocator, 30);
-/// defer primes.deinit();
+/// defer primes.deinit(allocator);
 /// // primes.items = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]
 /// ```
 pub fn sieveOfEratosthenes(allocator: Allocator, n: usize) !std.ArrayList(usize) {
-    var primes = std.ArrayList(usize).init(allocator);
-    errdefer primes.deinit();
+    var primes: std.ArrayList(usize) = .empty;
+    errdefer primes.deinit(allocator);
 
     if (n < 2) return primes;
 
@@ -68,12 +68,15 @@ pub fn sieveOfEratosthenes(allocator: Allocator, n: usize) !std.ArrayList(usize)
     // Collect primes
     for (is_prime_arr, 0..) |is_p, idx| {
         if (is_p) {
-            try primes.append(idx);
+            try primes.append(allocator, idx);
         }
     }
 
     return primes;
 }
+
+/// One factor of a prime factorization: `prime` raised to `exp`.
+pub const PrimePower = struct { prime: u64, exp: u32 };
 
 /// Prime factorization using trial division.
 ///
@@ -85,12 +88,12 @@ pub fn sieveOfEratosthenes(allocator: Allocator, n: usize) !std.ArrayList(usize)
 /// Example:
 /// ```zig
 /// var factors = try primeFactorization(allocator, 60);
-/// defer factors.deinit();
+/// defer factors.deinit(allocator);
 /// // factors.items = [(2,2), (3,1), (5,1)] because 60 = 2^2 * 3^1 * 5^1
 /// ```
-pub fn primeFactorization(allocator: Allocator, n: u64) !std.ArrayList(struct { prime: u64, exp: u32 }) {
-    var factors = std.ArrayList(struct { prime: u64, exp: u32 }).init(allocator);
-    errdefer factors.deinit();
+pub fn primeFactorization(allocator: Allocator, n: u64) !std.ArrayList(PrimePower) {
+    var factors: std.ArrayList(PrimePower) = .empty;
+    errdefer factors.deinit(allocator);
 
     if (n <= 1) return factors;
 
@@ -103,7 +106,7 @@ pub fn primeFactorization(allocator: Allocator, n: u64) !std.ArrayList(struct { 
             num /= 2;
             exp += 1;
         }
-        try factors.append(.{ .prime = 2, .exp = exp });
+        try factors.append(allocator, .{ .prime = 2, .exp = exp });
     }
 
     // Check for odd factors
@@ -115,13 +118,13 @@ pub fn primeFactorization(allocator: Allocator, n: u64) !std.ArrayList(struct { 
                 num /= i;
                 exp += 1;
             }
-            try factors.append(.{ .prime = i, .exp = exp });
+            try factors.append(allocator, .{ .prime = i, .exp = exp });
         }
     }
 
     // If num > 1, then it's a prime factor
     if (num > 1) {
-        try factors.append(.{ .prime = num, .exp = 1 });
+        try factors.append(allocator, .{ .prime = num, .exp = 1 });
     }
 
     return factors;
@@ -138,7 +141,7 @@ pub fn primeFactorization(allocator: Allocator, n: u64) !std.ArrayList(struct { 
 /// ```
 pub fn countDivisors(allocator: Allocator, n: u64) !u64 {
     var factors = try primeFactorization(allocator, n);
-    defer factors.deinit();
+    defer factors.deinit(allocator);
 
     var count: u64 = 1;
     for (factors.items) |factor| {
@@ -159,7 +162,7 @@ pub fn countDivisors(allocator: Allocator, n: u64) !u64 {
 /// ```
 pub fn sumOfDivisors(allocator: Allocator, n: u64) !u64 {
     var factors = try primeFactorization(allocator, n);
-    defer factors.deinit();
+    defer factors.deinit(allocator);
 
     var sum: u64 = 1;
     for (factors.items) |factor| {
@@ -254,7 +257,7 @@ pub fn isPerfectPower(n: u64) bool {
 
     // Check for each possible exponent b from 2 to log2(n)
     var b: u64 = 2;
-    while ((1 << @as(u6, @intCast(b))) <= n) : (b += 1) {
+    while ((@as(u64, 1) << @as(u6, @intCast(b))) <= n) : (b += 1) {
         // Binary search for base a
         var lo: u64 = 1;
         var hi: u64 = n;
@@ -302,7 +305,7 @@ test "isPrime - primes" {
 
 test "sieveOfEratosthenes - basic" {
     var primes = try sieveOfEratosthenes(testing.allocator, 30);
-    defer primes.deinit();
+    defer primes.deinit(testing.allocator);
 
     const expected = [_]usize{ 2, 3, 5, 7, 11, 13, 17, 19, 23, 29 };
     try testing.expectEqualSlices(usize, &expected, primes.items);
@@ -310,22 +313,22 @@ test "sieveOfEratosthenes - basic" {
 
 test "sieveOfEratosthenes - edge cases" {
     var primes0 = try sieveOfEratosthenes(testing.allocator, 0);
-    defer primes0.deinit();
+    defer primes0.deinit(testing.allocator);
     try testing.expectEqual(@as(usize, 0), primes0.items.len);
 
     var primes1 = try sieveOfEratosthenes(testing.allocator, 1);
-    defer primes1.deinit();
+    defer primes1.deinit(testing.allocator);
     try testing.expectEqual(@as(usize, 0), primes1.items.len);
 
     var primes2 = try sieveOfEratosthenes(testing.allocator, 2);
-    defer primes2.deinit();
+    defer primes2.deinit(testing.allocator);
     try testing.expectEqual(@as(usize, 1), primes2.items.len);
     try testing.expectEqual(@as(usize, 2), primes2.items[0]);
 }
 
 test "primeFactorization - basic cases" {
     var factors = try primeFactorization(testing.allocator, 60);
-    defer factors.deinit();
+    defer factors.deinit(testing.allocator);
 
     try testing.expectEqual(@as(usize, 3), factors.items.len);
     try testing.expectEqual(@as(u64, 2), factors.items[0].prime);
@@ -338,7 +341,7 @@ test "primeFactorization - basic cases" {
 
 test "primeFactorization - prime number" {
     var factors = try primeFactorization(testing.allocator, 17);
-    defer factors.deinit();
+    defer factors.deinit(testing.allocator);
 
     try testing.expectEqual(@as(usize, 1), factors.items.len);
     try testing.expectEqual(@as(u64, 17), factors.items[0].prime);
@@ -347,7 +350,7 @@ test "primeFactorization - prime number" {
 
 test "primeFactorization - power of prime" {
     var factors = try primeFactorization(testing.allocator, 32);
-    defer factors.deinit();
+    defer factors.deinit(testing.allocator);
 
     try testing.expectEqual(@as(usize, 1), factors.items.len);
     try testing.expectEqual(@as(u64, 2), factors.items[0].prime);

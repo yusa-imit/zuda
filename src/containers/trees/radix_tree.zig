@@ -804,7 +804,7 @@ test "RadixTree: edge cases" {
     try testing.expectEqual(@as(?i32, 1), tree.get("a"));
 
     // Very long key
-    const long_key = "a" ** 1000;
+    const long_key = &@as([1000:0]u8, @splat('a'));
     _ = try tree.insert(long_key, 99);
     try testing.expectEqual(@as(?i32, 99), tree.get(long_key));
 

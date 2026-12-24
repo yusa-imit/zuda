@@ -122,7 +122,7 @@ pub fn LRU(comptime T: type) type {
                 contents.appendAssumeCapacity(node.key);
                 current = node.next;
             }
-            return contents.toOwnedSlice();
+            return contents.toOwnedSlice(allocator);
         }
 
         /// Get statistics
@@ -189,7 +189,7 @@ pub fn FIFO(comptime T: type) type {
                 .allocator = allocator,
                 .capacity = capacity,
                 .cache = std.AutoHashMap(T, void).init(allocator),
-                .queue = std.ArrayList(T).init(allocator),
+                .queue = .empty,
                 .stats = .{ .total_requests = 0, .page_faults = 0, .hits = 0 },
             };
         }
@@ -197,7 +197,7 @@ pub fn FIFO(comptime T: type) type {
         /// Clean up resources
         pub fn deinit(self: *Self) void {
             self.cache.deinit();
-            self.queue.deinit();
+            self.queue.deinit(self.allocator);
         }
 
         /// Request a page
@@ -222,7 +222,7 @@ pub fn FIFO(comptime T: type) type {
 
             // Insert new page
             try self.cache.put(page, {});
-            try self.queue.append(page);
+            try self.queue.append(self.allocator, page);
 
             return true;
         }

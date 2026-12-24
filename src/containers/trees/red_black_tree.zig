@@ -672,7 +672,7 @@ pub fn RedBlackTree(
             } else {
                 std.debug.assert(self.size == 0);
             }
-            if (builtin.mode == .Debug and self.size <= validate_size_max) {
+            if (builtin.mode == .debug and self.size <= validate_size_max) {
                 self.validate() catch |err| switch (err) {
                     // The tree is corrupt: only a bug in this file can reach here, so trap it.
                     error.TreeInvariant => unreachable,

@@ -135,12 +135,12 @@ pub fn SAC(comptime T: type) type {
                 .hidden_dim = hidden_dim,
                 .action_low = action_low,
                 .action_high = action_high,
-                .gamma = config.gamma,
-                .tau = config.tau,
-                .actor_lr = config.actor_lr,
-                .critic_lr = config.critic_lr,
-                .alpha_lr = config.alpha_lr,
-                .target_entropy = config.target_entropy,
+                .gamma = @floatCast(config.gamma),
+                .tau = @floatCast(config.tau),
+                .actor_lr = @floatCast(config.actor_lr),
+                .critic_lr = @floatCast(config.critic_lr),
+                .alpha_lr = @floatCast(config.alpha_lr),
+                .target_entropy = @floatCast(config.target_entropy),
                 .batch_size = config.batch_size,
                 .buffer_size = config.buffer_size,
                 .buffer_index = 0,
@@ -148,7 +148,7 @@ pub fn SAC(comptime T: type) type {
                 .auto_tune_temperature = config.auto_tune_temperature,
                 .allocator = allocator,
                 .prng = std.Random.DefaultPrng.init(config.seed),
-                .log_alpha = @log(config.initial_temperature),
+                .log_alpha = @floatCast(@log(config.initial_temperature)),
                 .actor_weights1 = undefined,
                 .actor_bias1 = undefined,
                 .actor_mean_weights = undefined,
@@ -979,7 +979,7 @@ test "SAC: large state-action spaces" {
     );
     defer sac.deinit();
 
-    var state = [_]f32{0.0} ** 20;
+    var state: [20]f32 = @splat(0.0);
     for (&state, 0..) |*s, i| {
         s.* = @as(f32, @floatFromInt(i)) * 0.1;
     }

@@ -71,7 +71,7 @@ export fn zuda_hashmap_create(
         .value_size = value_size,
         .hash_fn = hash_fn,
         .cmp_fn = cmp_fn,
-        .entries = std.ArrayList(HashMapEntry){},
+        .entries = std.ArrayList(HashMapEntry).empty,
     };
 
     return @ptrCast(wrapper);
@@ -212,7 +212,7 @@ export fn zuda_skiplist_create(
         .key_size = key_size,
         .value_size = value_size,
         .cmp_fn = cmp_fn,
-        .entries = std.ArrayList(SkipListEntry){},
+        .entries = std.ArrayList(SkipListEntry).empty,
     };
 
     return @ptrCast(wrapper);

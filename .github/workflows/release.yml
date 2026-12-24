@@ -45,7 +45,7 @@ jobs:
         uses: mlugg/setup-zig@v2
 
       - name: Build for ${{ matrix.target }}
-        run: zig build -Dtarget=${{ matrix.target }} -Doptimize=ReleaseSafe
+        run: zig build -Dtarget=${{ matrix.target }} -Doptimize=safe
 
   release:
     name: Create GitHub Release

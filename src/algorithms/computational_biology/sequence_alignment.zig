@@ -127,29 +127,29 @@ pub fn needlemanWunsch(
     }
 
     // Traceback to construct alignment
-    var align1 = std.ArrayList(u8).init(allocator);
-    errdefer align1.deinit();
-    var align2 = std.ArrayList(u8).init(allocator);
-    errdefer align2.deinit();
+    var align1: std.ArrayList(u8) = .empty;
+    errdefer align1.deinit(allocator);
+    var align2: std.ArrayList(u8) = .empty;
+    errdefer align2.deinit(allocator);
 
     var i: usize = m;
     var j: usize = n;
     while (i > 0 or j > 0) {
         if (i > 0 and j > 0 and dp[i][j] == dp[i - 1][j - 1] + score_fn.score(seq1[i - 1], seq2[j - 1])) {
             // Match or mismatch
-            try align1.append(seq1[i - 1]);
-            try align2.append(seq2[j - 1]);
+            try align1.append(allocator, seq1[i - 1]);
+            try align2.append(allocator, seq2[j - 1]);
             i -= 1;
             j -= 1;
         } else if (i > 0 and dp[i][j] == dp[i - 1][j] + score_fn.gap) {
             // Delete from seq1 (gap in seq2)
-            try align1.append(seq1[i - 1]);
-            try align2.append('-');
+            try align1.append(allocator, seq1[i - 1]);
+            try align2.append(allocator, '-');
             i -= 1;
         } else {
             // Insert into seq1 (gap in seq1)
-            try align1.append('-');
-            try align2.append(seq2[j - 1]);
+            try align1.append(allocator, '-');
+            try align2.append(allocator, seq2[j - 1]);
             j -= 1;
         }
     }
@@ -159,8 +159,8 @@ pub fn needlemanWunsch(
     std.mem.reverse(u8, align2.items);
 
     return Alignment{
-        .seq1 = try align1.toOwnedSlice(),
-        .seq2 = try align2.toOwnedSlice(),
+        .seq1 = try align1.toOwnedSlice(allocator),
+        .seq2 = try align2.toOwnedSlice(allocator),
         .score = dp[m][n],
         .allocator = allocator,
     };
@@ -251,26 +251,26 @@ pub fn smithWaterman(
     }
 
     // Traceback from max score position until reaching 0
-    var align1 = std.ArrayList(u8).init(allocator);
-    errdefer align1.deinit();
-    var align2 = std.ArrayList(u8).init(allocator);
-    errdefer align2.deinit();
+    var align1: std.ArrayList(u8) = .empty;
+    errdefer align1.deinit(allocator);
+    var align2: std.ArrayList(u8) = .empty;
+    errdefer align2.deinit(allocator);
 
     var i = max_i;
     var j = max_j;
     while (i > 0 and j > 0 and dp[i][j] > 0) {
         if (dp[i][j] == dp[i - 1][j - 1] + score_fn.score(seq1[i - 1], seq2[j - 1])) {
-            try align1.append(seq1[i - 1]);
-            try align2.append(seq2[j - 1]);
+            try align1.append(allocator, seq1[i - 1]);
+            try align2.append(allocator, seq2[j - 1]);
             i -= 1;
             j -= 1;
         } else if (dp[i][j] == dp[i - 1][j] + score_fn.gap) {
-            try align1.append(seq1[i - 1]);
-            try align2.append('-');
+            try align1.append(allocator, seq1[i - 1]);
+            try align2.append(allocator, '-');
             i -= 1;
         } else {
-            try align1.append('-');
-            try align2.append(seq2[j - 1]);
+            try align1.append(allocator, '-');
+            try align2.append(allocator, seq2[j - 1]);
             j -= 1;
         }
     }
@@ -279,8 +279,8 @@ pub fn smithWaterman(
     std.mem.reverse(u8, align2.items);
 
     return Alignment{
-        .seq1 = try align1.toOwnedSlice(),
-        .seq2 = try align2.toOwnedSlice(),
+        .seq1 = try align1.toOwnedSlice(allocator),
+        .seq2 = try align2.toOwnedSlice(allocator),
         .score = max_score,
         .allocator = allocator,
     };

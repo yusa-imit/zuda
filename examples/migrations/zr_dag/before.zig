@@ -44,7 +44,7 @@ const DAG = struct {
     pub fn addNode(self: *DAG, id: []const u8) !void {
         const owned = try self.allocator.dupe(u8, id);
         try self.nodes.put(owned, {});
-        const list = std.ArrayList([]const u8){};
+        const list: std.ArrayList([]const u8) = .empty;
         try self.edges.put(owned, list);
     }
 
@@ -62,7 +62,7 @@ const DAG = struct {
 
     pub fn topologicalSort(self: *DAG) !std.ArrayList([]const u8) {
         // Would implement Kahn's algorithm
-        var result = std.ArrayList([]const u8){};
+        var result: std.ArrayList([]const u8) = .empty;
         var iter = self.nodes.keyIterator();
         while (iter.next()) |key| {
             try result.append(self.allocator, key.*);

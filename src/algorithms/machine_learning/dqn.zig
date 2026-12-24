@@ -452,7 +452,7 @@ test "DQN: epsilon-greedy action selection" {
     const state = [_]f64{ 0.5, 0.5 };
 
     // With epsilon=1.0, should always explore (random actions)
-    var action_counts = [_]usize{0} ** 3;
+    var action_counts: [3]usize = @splat(0);
     var i: usize = 0;
     while (i < 100) : (i += 1) {
         const action = try dqn.selectAction(&state);

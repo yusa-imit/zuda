@@ -200,7 +200,6 @@ pub const SACTrainingMetrics = @import("machine_learning/sac.zig").TrainingMetri
 pub const A2C = @import("machine_learning/a2c.zig").A2C;
 pub const A2CConfig = @import("machine_learning/a2c.zig").Config;
 pub const TRPO = @import("machine_learning/trpo.zig").TRPO;
-pub const TRPOConfig = @import("machine_learning/trpo.zig").Config;
 pub const Rainbow = @import("machine_learning/rainbow.zig").Rainbow;
 pub const DuelingDQN = @import("machine_learning/dueling_dqn.zig").DuelingDQN;
 pub const DuelingDQNConfig = @import("machine_learning/dueling_dqn.zig").Config;

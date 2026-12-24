@@ -194,11 +194,11 @@ pub fn decodeFast(allocator: Allocator, data: []const u8, index: usize) ![]u8 {
     defer allocator.free(next);
 
     // Count occurrences of each character
-    var counts = [_]usize{0} ** 256;
+    var counts: [256]usize = @splat(0);
     for (data) |c| counts[c] += 1;
 
     // Build cumulative counts (position of first occurrence)
-    var cumulative = [_]usize{0} ** 256;
+    var cumulative: [256]usize = @splat(0);
     var sum: usize = 0;
     for (&cumulative, 0..) |*cum, c| {
         cum.* = sum;

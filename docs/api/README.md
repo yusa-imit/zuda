@@ -225,7 +225,7 @@ Detailed API references:
 ## Version Compatibility
 
 - **zuda version**: 2.0.0
-- **Zig version**: 0.15.2 or later
+- **Zig version**: 0.17.1 or later
 - **API stability**: v2.0 APIs are stable; future versions will maintain backward compatibility
 
 ---

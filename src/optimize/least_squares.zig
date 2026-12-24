@@ -49,28 +49,28 @@ const testing = std.testing;
 
 /// Residual function: rᵢ(x) → scalar
 pub fn ResidualFn(comptime T: type) type {
-    return fn (x: []const T) T;
+    return *const fn (x: []const T) T;
 }
 
 /// Jacobian function: J[i,j] = ∂rᵢ/∂xⱼ
 /// out_jacobian is m×n matrix stored row-major (m residuals, n parameters)
 pub fn JacobianFn(comptime T: type) type {
-    return fn (x: []const T, out_jacobian: []T) void;
+    return *const fn (x: []const T, out_jacobian: []T) void;
 }
 
 /// Options for Levenberg-Marquardt optimization
 pub fn LevenbergMarquardtOptions(comptime T: type) type {
     return struct {
         max_iter: usize = 100,
-        tol_f: T = 1e-8,        // Objective change tolerance
-        tol_x: T = 1e-8,        // Parameter change tolerance
-        tol_grad: T = 1e-8,     // Gradient tolerance
-        lambda_init: T = 1e-3,  // Initial damping parameter
-        lambda_min: T = 1e-12,  // Minimum lambda (approach Gauss-Newton)
-        lambda_max: T = 1e12,   // Maximum lambda (approach gradient descent)
-        lambda_scale_up: T = 10.0,   // Factor to increase lambda on rejection
-        lambda_scale_down: T = 0.1,  // Factor to decrease lambda on acceptance
-        epsilon: T = 1e-8,      // Finite difference step size
+        tol_f: T = 1e-8, // Objective change tolerance
+        tol_x: T = 1e-8, // Parameter change tolerance
+        tol_grad: T = 1e-8, // Gradient tolerance
+        lambda_init: T = 1e-3, // Initial damping parameter
+        lambda_min: T = 1e-12, // Minimum lambda (approach Gauss-Newton)
+        lambda_max: T = 1e12, // Maximum lambda (approach gradient descent)
+        lambda_scale_up: T = 10.0, // Factor to increase lambda on rejection
+        lambda_scale_down: T = 0.1, // Factor to decrease lambda on acceptance
+        epsilon: T = 1e-8, // Finite difference step size
     };
 }
 
@@ -81,19 +81,19 @@ pub fn GaussNewtonOptions(comptime T: type) type {
         tol_f: T = 1e-8,
         tol_x: T = 1e-8,
         tol_grad: T = 1e-8,
-        epsilon: T = 1e-8,  // Finite difference step size
+        epsilon: T = 1e-8, // Finite difference step size
     };
 }
 
 /// Result of least squares optimization
 pub fn LeastSquaresResult(comptime T: type) type {
     return struct {
-        x: []T,              // Optimized parameters (caller must free)
-        residuals: []T,      // Final residuals (caller must free)
-        f_val: T,            // Final objective value: 0.5 * ||r||²
-        n_iter: usize,       // Iterations performed
-        converged: bool,     // Whether convergence criterion satisfied
-        termination_reason: []const u8,  // Human-readable reason
+        x: []T, // Optimized parameters (caller must free)
+        residuals: []T, // Final residuals (caller must free)
+        f_val: T, // Final objective value: 0.5 * ||r||²
+        n_iter: usize, // Iterations performed
+        converged: bool, // Whether convergence criterion satisfied
+        termination_reason: []const u8, // Human-readable reason
 
         pub fn deinit(self: @This(), alloc: std.mem.Allocator) void {
             alloc.free(self.x);
@@ -146,13 +146,13 @@ pub fn levenberg_marquardt(
     const jacobian = try alloc.alloc(T, m * n);
     defer alloc.free(jacobian);
 
-    const jtj = try alloc.alloc(T, n * n);  // J^T J
+    const jtj = try alloc.alloc(T, n * n); // J^T J
     defer alloc.free(jtj);
 
-    const jtr = try alloc.alloc(T, n);      // J^T r
+    const jtr = try alloc.alloc(T, n); // J^T r
     defer alloc.free(jtr);
 
-    const delta_x = try alloc.alloc(T, n);  // Parameter update
+    const delta_x = try alloc.alloc(T, n); // Parameter update
     defer alloc.free(delta_x);
 
     // Compute initial residuals and objective
@@ -243,7 +243,7 @@ pub fn levenberg_marquardt(
         }
 
         if (converged) break;
-        if (!step_accepted) break;  // No improvement possible
+        if (!step_accepted) break; // No improvement possible
     }
 
     return LeastSquaresResult(T){
@@ -289,13 +289,13 @@ pub fn gauss_newton(
     const jacobian = try alloc.alloc(T, m * n);
     defer alloc.free(jacobian);
 
-    const jtj = try alloc.alloc(T, n * n);  // J^T J
+    const jtj = try alloc.alloc(T, n * n); // J^T J
     defer alloc.free(jtj);
 
-    const jtr = try alloc.alloc(T, n);      // J^T r
+    const jtr = try alloc.alloc(T, n); // J^T r
     defer alloc.free(jtr);
 
-    const delta_x = try alloc.alloc(T, n);  // Parameter update
+    const delta_x = try alloc.alloc(T, n); // Parameter update
     defer alloc.free(delta_x);
 
     // Compute initial residuals and objective
@@ -538,7 +538,7 @@ fn choleskyDecompose(comptime T: type, A: []T, n: usize) !void {
 /// Solve L L^T x = b using forward and backward substitution
 fn choleskySolve(comptime T: type, L: []const T, b: []const T, n: usize, out_x: []T) !void {
     // Forward substitution: L y = b
-    var y: [256]T = undefined;  // Stack allocation for small problems
+    var y: [256]T = undefined; // Stack allocation for small problems
     if (n > 256) return error.InvalidParameters;
 
     for (0..n) |i| {
@@ -953,8 +953,8 @@ test "levenberg_marquardt: circle fitting" {
     const Data = struct {
         // Points on circle
         const points = [_][2]f64{
-            .{ 8, 4 },  // (cx + r, cy)
-            .{ 3, 9 },  // (cx, cy + r)
+            .{ 8, 4 }, // (cx + r, cy)
+            .{ 3, 9 }, // (cx, cy + r)
             .{ -2, 4 }, // (cx - r, cy)
             .{ 3, -1 }, // (cx, cy - r)
         };
@@ -1273,8 +1273,8 @@ test "gauss_newton: circle fitting (standard nonlinear test)" {
     const Data = struct {
         // Points on circle
         const points = [_][2]f64{
-            .{ 8, 4 },  // (cx + r, cy)
-            .{ 3, 9 },  // (cx, cy + r)
+            .{ 8, 4 }, // (cx + r, cy)
+            .{ 3, 9 }, // (cx, cy + r)
             .{ -2, 4 }, // (cx - r, cy)
             .{ 3, -1 }, // (cx, cy - r)
         };

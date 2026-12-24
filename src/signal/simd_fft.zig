@@ -106,7 +106,7 @@ pub fn ifft_simd(comptime T: type, spectrum: []const Complex(T), allocator: Allo
 
     // Copy input to output and conjugate (IFFT trick)
     for (spectrum, 0..) |s, i| {
-        result[i] = Complex(T).conj(s);
+        result[i] = conjugate(T, s);
     }
 
     // Perform SIMD FFT on conjugated data
@@ -115,9 +115,9 @@ pub fn ifft_simd(comptime T: type, spectrum: []const Complex(T), allocator: Allo
     // Conjugate and normalize
     const n_f: T = @floatFromInt(n);
     for (result) |*r| {
-        r.* = Complex(T).conj(r.*);
-        r.re /= n_f;
-        r.im /= n_f;
+        r.* = conjugate(T, r.*);
+        r.real /= n_f;
+        r.imag /= n_f;
     }
 
     return result;
@@ -126,6 +126,11 @@ pub fn ifft_simd(comptime T: type, spectrum: []const Complex(T), allocator: Allo
 // ============================================================================
 // PRIVATE HELPER FUNCTIONS
 // ============================================================================
+
+/// Complex conjugate: (a + bi) -> (a - bi)
+fn conjugate(comptime T: type, z: Complex(T)) Complex(T) {
+    return Complex(T).init(z.real, -z.imag);
+}
 
 /// In-place SIMD-accelerated FFT computation using Cooley-Tukey algorithm
 fn fftInPlaceSIMD(comptime T: type, data: []Complex(T)) (error{InvalidLength})!void {
@@ -193,10 +198,10 @@ fn butterflyChunkSIMD(comptime T: type, data: []Complex(T), k: usize, m: usize, 
     var v_imag: [simd_width]T = undefined;
 
     for (0..simd_width) |i| {
-        u_real[i] = data[k + j + i].re;
-        u_imag[i] = data[k + j + i].im;
-        v_real[i] = data[k + j + i + half_m].re;
-        v_imag[i] = data[k + j + i + half_m].im;
+        u_real[i] = data[k + j + i].real;
+        u_imag[i] = data[k + j + i].imag;
+        v_real[i] = data[k + j + i + half_m].real;
+        v_imag[i] = data[k + j + i + half_m].imag;
     }
 
     // Convert to SIMD vectors
@@ -226,10 +231,10 @@ fn butterflyChunkSIMD(comptime T: type, data: []Complex(T), k: usize, m: usize, 
     const out1_im_arr: [simd_width]T = out1_im;
 
     for (0..simd_width) |i| {
-        data[k + j + i].re = out0_re_arr[i];
-        data[k + j + i].im = out0_im_arr[i];
-        data[k + j + i + half_m].re = out1_re_arr[i];
-        data[k + j + i + half_m].im = out1_im_arr[i];
+        data[k + j + i].real = out0_re_arr[i];
+        data[k + j + i].imag = out0_im_arr[i];
+        data[k + j + i + half_m].real = out1_re_arr[i];
+        data[k + j + i + half_m].imag = out1_im_arr[i];
     }
 }
 
@@ -287,8 +292,8 @@ test "fft_simd: DC signal (all zeros)" {
 
     try testing.expectEqual(@as(usize, 4), result.len);
     for (result) |r| {
-        try testing.expectApproxEqAbs(0.0, r.re, 1e-10);
-        try testing.expectApproxEqAbs(0.0, r.im, 1e-10);
+        try testing.expectApproxEqAbs(0.0, r.real, 1e-10);
+        try testing.expectApproxEqAbs(0.0, r.imag, 1e-10);
     }
 }
 
@@ -305,11 +310,11 @@ test "fft_simd: DC signal (all ones)" {
     defer allocator.free(result);
 
     try testing.expectEqual(@as(usize, 4), result.len);
-    try testing.expectApproxEqAbs(4.0, result[0].re, 1e-10); // DC component
-    try testing.expectApproxEqAbs(0.0, result[0].im, 1e-10);
+    try testing.expectApproxEqAbs(4.0, result[0].real, 1e-10); // DC component
+    try testing.expectApproxEqAbs(0.0, result[0].imag, 1e-10);
     for (result[1..]) |r| {
-        try testing.expectApproxEqAbs(0.0, r.re, 1e-10);
-        try testing.expectApproxEqAbs(0.0, r.im, 1e-10);
+        try testing.expectApproxEqAbs(0.0, r.real, 1e-10);
+        try testing.expectApproxEqAbs(0.0, r.imag, 1e-10);
     }
 }
 
@@ -330,19 +335,19 @@ test "fft_simd: sine wave (single frequency)" {
     try testing.expectEqual(@as(usize, n), result.len);
 
     // Sine wave at frequency 1 → magnitude at bin 1 (negative imaginary)
-    try testing.expectApproxEqAbs(0.0, result[1].re, 1e-10);
-    try testing.expectApproxEqAbs(-4.0, result[1].im, 1e-10); // magnitude = n/2 = 4
+    try testing.expectApproxEqAbs(0.0, result[1].real, 1e-10);
+    try testing.expectApproxEqAbs(-4.0, result[1].imag, 1e-10); // magnitude = n/2 = 4
 
     // Bin n-1 is complex conjugate (positive imaginary)
-    try testing.expectApproxEqAbs(0.0, result[n - 1].re, 1e-10);
-    try testing.expectApproxEqAbs(4.0, result[n - 1].im, 1e-10);
+    try testing.expectApproxEqAbs(0.0, result[n - 1].real, 1e-10);
+    try testing.expectApproxEqAbs(4.0, result[n - 1].imag, 1e-10);
 
     // Other bins should be near zero
-    try testing.expectApproxEqAbs(0.0, result[0].re, 1e-10);
-    try testing.expectApproxEqAbs(0.0, result[0].im, 1e-10);
+    try testing.expectApproxEqAbs(0.0, result[0].real, 1e-10);
+    try testing.expectApproxEqAbs(0.0, result[0].imag, 1e-10);
     for (2..n - 1) |i| {
-        try testing.expectApproxEqAbs(0.0, result[i].re, 1e-10);
-        try testing.expectApproxEqAbs(0.0, result[i].im, 1e-10);
+        try testing.expectApproxEqAbs(0.0, result[i].real, 1e-10);
+        try testing.expectApproxEqAbs(0.0, result[i].imag, 1e-10);
     }
 }
 
@@ -363,18 +368,18 @@ test "fft_simd: cosine wave (single frequency)" {
     try testing.expectEqual(@as(usize, n), result.len);
 
     // Cosine wave at frequency 2 → magnitude at bin 2 (positive real)
-    try testing.expectApproxEqAbs(8.0, result[2].re, 1e-10); // magnitude = n/2 = 8
-    try testing.expectApproxEqAbs(0.0, result[2].im, 1e-10);
+    try testing.expectApproxEqAbs(8.0, result[2].real, 1e-10); // magnitude = n/2 = 8
+    try testing.expectApproxEqAbs(0.0, result[2].imag, 1e-10);
 
     // Bin n-2 is complex conjugate (positive real)
-    try testing.expectApproxEqAbs(8.0, result[n - 2].re, 1e-10);
-    try testing.expectApproxEqAbs(0.0, result[n - 2].im, 1e-10);
+    try testing.expectApproxEqAbs(8.0, result[n - 2].real, 1e-10);
+    try testing.expectApproxEqAbs(0.0, result[n - 2].imag, 1e-10);
 
     // Other bins should be near zero
-    try testing.expectApproxEqAbs(0.0, result[0].re, 1e-10);
-    try testing.expectApproxEqAbs(0.0, result[0].im, 1e-10);
-    try testing.expectApproxEqAbs(0.0, result[1].re, 1e-10);
-    try testing.expectApproxEqAbs(0.0, result[1].im, 1e-10);
+    try testing.expectApproxEqAbs(0.0, result[0].real, 1e-10);
+    try testing.expectApproxEqAbs(0.0, result[0].imag, 1e-10);
+    try testing.expectApproxEqAbs(0.0, result[1].real, 1e-10);
+    try testing.expectApproxEqAbs(0.0, result[1].imag, 1e-10);
 }
 
 test "fft_simd + ifft_simd: round-trip (f64)" {
@@ -398,8 +403,8 @@ test "fft_simd + ifft_simd: round-trip (f64)" {
 
     try testing.expectEqual(signal.len, recovered.len);
     for (signal, recovered) |s, r| {
-        try testing.expectApproxEqAbs(s.re, r.re, 1e-10);
-        try testing.expectApproxEqAbs(s.im, r.im, 1e-10);
+        try testing.expectApproxEqAbs(s.real, r.real, 1e-10);
+        try testing.expectApproxEqAbs(s.imag, r.imag, 1e-10);
     }
 }
 
@@ -420,8 +425,8 @@ test "fft_simd + ifft_simd: round-trip (f32)" {
 
     try testing.expectEqual(signal.len, recovered.len);
     for (signal, recovered) |s, r| {
-        try testing.expectApproxEqAbs(s.re, r.re, 1e-6);
-        try testing.expectApproxEqAbs(s.im, r.im, 1e-6);
+        try testing.expectApproxEqAbs(s.real, r.real, 1e-6);
+        try testing.expectApproxEqAbs(s.imag, r.imag, 1e-6);
     }
 }
 
@@ -443,15 +448,15 @@ test "fft_simd: large transform (1024 elements)" {
     try testing.expectEqual(@as(usize, n), result.len);
 
     // Magnitude should be concentrated at bin 10 and n-10
-    const mag_10 = @sqrt(result[10].re * result[10].re + result[10].im * result[10].im);
-    const mag_n_10 = @sqrt(result[n - 10].re * result[n - 10].re + result[n - 10].im * result[n - 10].im);
+    const mag_10 = @sqrt(result[10].real * result[10].real + result[10].imag * result[10].imag);
+    const mag_n_10 = @sqrt(result[n - 10].real * result[n - 10].real + result[n - 10].imag * result[n - 10].imag);
 
     try testing.expect(mag_10 > 500.0); // magnitude = n/2 = 512
     try testing.expect(mag_n_10 > 500.0);
 
     // DC bin should be near zero
-    try testing.expectApproxEqAbs(0.0, result[0].re, 1e-8);
-    try testing.expectApproxEqAbs(0.0, result[0].im, 1e-8);
+    try testing.expectApproxEqAbs(0.0, result[0].real, 1e-8);
+    try testing.expectApproxEqAbs(0.0, result[0].imag, 1e-8);
 }
 
 test "fft_simd: error on non-power-of-2 length" {
@@ -482,13 +487,13 @@ test "fft_simd: equivalence to scalar fft (small)" {
     const result_simd = try fft_simd(f64, &signal, allocator);
     defer allocator.free(result_simd);
 
-    const result_scalar = try fft_module.fft(f64, &signal, allocator);
+    const result_scalar = try fft_module.fft(f64, allocator, &signal);
     defer allocator.free(result_scalar);
 
     try testing.expectEqual(result_scalar.len, result_simd.len);
     for (result_scalar, result_simd) |scalar, simd| {
-        try testing.expectApproxEqAbs(scalar.re, simd.re, 1e-10);
-        try testing.expectApproxEqAbs(scalar.im, simd.im, 1e-10);
+        try testing.expectApproxEqAbs(scalar.real, simd.real, 1e-10);
+        try testing.expectApproxEqAbs(scalar.imag, simd.imag, 1e-10);
     }
 }
 

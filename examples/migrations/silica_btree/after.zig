@@ -12,7 +12,7 @@ const zuda = @import("zuda");
 // Use zuda's silica BTree compatibility wrapper
 const BTree = zuda.compat.silica_btree.BTree;
 
-pub fn main() !void {
+pub fn main(init: std.process.Init) !void {
     var gpa: std.heap.DebugAllocator(.{}) = .init;
     defer _ = gpa.deinit();
     const allocator = gpa.allocator();
@@ -20,17 +20,17 @@ pub fn main() !void {
     std.debug.print("=== AFTER: zuda BTree via Compatibility Wrapper ===\n", .{});
 
     // Same API as before, but backed by zuda BTree([]const u8, []const u8, 128)
-    var tree = try BTree.init(allocator);
+    const tree = try BTree.init(allocator, 128);
     defer tree.deinit();
 
     // Insert key-value pairs (same API!)
-    const start = std.time.nanoTimestamp();
+    const start = std.Io.Clock.awake.now(init.io).nanoseconds;
 
     try tree.insert("user:1001", "Alice");
     try tree.insert("user:1002", "Bob");
     try tree.insert("user:1003", "Charlie");
 
-    const end = std.time.nanoTimestamp();
+    const end = std.Io.Clock.awake.now(init.io).nanoseconds;
     const elapsed_ns = @as(u64, @intCast(end - start));
 
     // Lookup (same API!)
@@ -38,7 +38,7 @@ pub fn main() !void {
 
     std.debug.print("Inserted 3 entries in {} ns\n", .{elapsed_ns});
     std.debug.print("Lookup result: {?s}\n", .{value});
-    std.debug.print("Tree count: {}\n", .{tree.count()});
+    std.debug.print("Tree count: {}\n", .{tree.inner.count()});
 
     // Remove (same API!)
     const removed = try tree.remove("user:1001");

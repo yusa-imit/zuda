@@ -74,10 +74,10 @@ pub fn add_simd(comptime T: type, comptime N: usize, A: NDArray(T, N), B: NDArra
     }
 
     // Allocate result array with same shape as A
-    var C = try NDArray(T, N).zerosLike(A, allocator);
+    var C = try NDArray(T, N).zeros(allocator, &A.shape, A.layout);
     errdefer C.deinit();
 
-    const total_elements = A.totalElements();
+    const total_elements = A.count();
     const vec_width = comptime simdWidth(T);
     const Vec = @Vector(vec_width, T);
 
@@ -88,7 +88,7 @@ pub fn add_simd(comptime T: type, comptime N: usize, A: NDArray(T, N), B: NDArra
         const a_vec: Vec = A.data[idx..][0..vec_width].*;
         const b_vec: Vec = B.data[idx..][0..vec_width].*;
         const c_vec = a_vec + b_vec;
-        @memcpy(C.data[idx..][0..vec_width], &c_vec);
+        C.data[idx..][0..vec_width].* = c_vec;
     }
 
     // Tail loop (scalar)
@@ -110,10 +110,10 @@ pub fn sub_simd(comptime T: type, comptime N: usize, A: NDArray(T, N), B: NDArra
         if (A.shape[i] != B.shape[i]) return error.DimensionMismatch;
     }
 
-    var C = try NDArray(T, N).zerosLike(A, allocator);
+    var C = try NDArray(T, N).zeros(allocator, &A.shape, A.layout);
     errdefer C.deinit();
 
-    const total_elements = A.totalElements();
+    const total_elements = A.count();
     const vec_width = comptime simdWidth(T);
     const Vec = @Vector(vec_width, T);
 
@@ -123,7 +123,7 @@ pub fn sub_simd(comptime T: type, comptime N: usize, A: NDArray(T, N), B: NDArra
         const a_vec: Vec = A.data[idx..][0..vec_width].*;
         const b_vec: Vec = B.data[idx..][0..vec_width].*;
         const c_vec = a_vec - b_vec;
-        @memcpy(C.data[idx..][0..vec_width], &c_vec);
+        C.data[idx..][0..vec_width].* = c_vec;
     }
 
     while (idx < total_elements) : (idx += 1) {
@@ -144,10 +144,10 @@ pub fn mul_simd(comptime T: type, comptime N: usize, A: NDArray(T, N), B: NDArra
         if (A.shape[i] != B.shape[i]) return error.DimensionMismatch;
     }
 
-    var C = try NDArray(T, N).zerosLike(A, allocator);
+    var C = try NDArray(T, N).zeros(allocator, &A.shape, A.layout);
     errdefer C.deinit();
 
-    const total_elements = A.totalElements();
+    const total_elements = A.count();
     const vec_width = comptime simdWidth(T);
     const Vec = @Vector(vec_width, T);
 
@@ -157,7 +157,7 @@ pub fn mul_simd(comptime T: type, comptime N: usize, A: NDArray(T, N), B: NDArra
         const a_vec: Vec = A.data[idx..][0..vec_width].*;
         const b_vec: Vec = B.data[idx..][0..vec_width].*;
         const c_vec = a_vec * b_vec;
-        @memcpy(C.data[idx..][0..vec_width], &c_vec);
+        C.data[idx..][0..vec_width].* = c_vec;
     }
 
     while (idx < total_elements) : (idx += 1) {
@@ -180,10 +180,10 @@ pub fn div_simd(comptime T: type, comptime N: usize, A: NDArray(T, N), B: NDArra
         if (A.shape[i] != B.shape[i]) return error.DimensionMismatch;
     }
 
-    var C = try NDArray(T, N).zerosLike(A, allocator);
+    var C = try NDArray(T, N).zeros(allocator, &A.shape, A.layout);
     errdefer C.deinit();
 
-    const total_elements = A.totalElements();
+    const total_elements = A.count();
     const vec_width = comptime simdWidth(T);
     const Vec = @Vector(vec_width, T);
 
@@ -193,7 +193,7 @@ pub fn div_simd(comptime T: type, comptime N: usize, A: NDArray(T, N), B: NDArra
         const a_vec: Vec = A.data[idx..][0..vec_width].*;
         const b_vec: Vec = B.data[idx..][0..vec_width].*;
         const c_vec = a_vec / b_vec;
-        @memcpy(C.data[idx..][0..vec_width], &c_vec);
+        C.data[idx..][0..vec_width].* = c_vec;
     }
 
     while (idx < total_elements) : (idx += 1) {
@@ -210,10 +210,10 @@ pub fn div_simd(comptime T: type, comptime N: usize, A: NDArray(T, N), B: NDArra
 /// Time: O(n) with 4-8× speedup from SIMD
 /// Space: O(n) for result array
 pub fn add_scalar_simd(comptime T: type, comptime N: usize, A: NDArray(T, N), scalar: T, allocator: Allocator) !NDArray(T, N) {
-    var C = try NDArray(T, N).zerosLike(A, allocator);
+    var C = try NDArray(T, N).zeros(allocator, &A.shape, A.layout);
     errdefer C.deinit();
 
-    const total_elements = A.totalElements();
+    const total_elements = A.count();
     const vec_width = comptime simdWidth(T);
     const Vec = @Vector(vec_width, T);
 
@@ -223,7 +223,7 @@ pub fn add_scalar_simd(comptime T: type, comptime N: usize, A: NDArray(T, N), sc
     while (idx + vec_width <= total_elements) : (idx += vec_width) {
         const a_vec: Vec = A.data[idx..][0..vec_width].*;
         const c_vec = a_vec + scalar_vec;
-        @memcpy(C.data[idx..][0..vec_width], &c_vec);
+        C.data[idx..][0..vec_width].* = c_vec;
     }
 
     while (idx < total_elements) : (idx += 1) {
@@ -240,10 +240,10 @@ pub fn add_scalar_simd(comptime T: type, comptime N: usize, A: NDArray(T, N), sc
 /// Time: O(n) with 4-8× speedup from SIMD
 /// Space: O(n) for result array
 pub fn mul_scalar_simd(comptime T: type, comptime N: usize, A: NDArray(T, N), scalar: T, allocator: Allocator) !NDArray(T, N) {
-    var C = try NDArray(T, N).zerosLike(A, allocator);
+    var C = try NDArray(T, N).zeros(allocator, &A.shape, A.layout);
     errdefer C.deinit();
 
-    const total_elements = A.totalElements();
+    const total_elements = A.count();
     const vec_width = comptime simdWidth(T);
     const Vec = @Vector(vec_width, T);
 
@@ -253,7 +253,7 @@ pub fn mul_scalar_simd(comptime T: type, comptime N: usize, A: NDArray(T, N), sc
     while (idx + vec_width <= total_elements) : (idx += vec_width) {
         const a_vec: Vec = A.data[idx..][0..vec_width].*;
         const c_vec = scalar_vec * a_vec;
-        @memcpy(C.data[idx..][0..vec_width], &c_vec);
+        C.data[idx..][0..vec_width].* = c_vec;
     }
 
     while (idx < total_elements) : (idx += 1) {

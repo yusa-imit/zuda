@@ -69,7 +69,7 @@ pub fn areAnagrams(s1: []const u8, s2: []const u8) bool {
     if (s1.len != s2.len) return false;
 
     // Count character frequencies (ASCII)
-    var freq: [256]i32 = [_]i32{0} ** 256;
+    var freq: [256]i32 = @splat(0);
 
     for (s1) |c| {
         freq[c] += 1;
@@ -136,13 +136,13 @@ pub fn findAllAnagrams(allocator: Allocator, text: []const u8, pattern: []const 
     if (pattern.len > text.len) return result;
 
     // Count pattern frequencies
-    var pattern_freq: [256]i32 = [_]i32{0} ** 256;
+    var pattern_freq: [256]i32 = @splat(0);
     for (pattern) |c| {
         pattern_freq[c] += 1;
     }
 
     // Sliding window
-    var window_freq: [256]i32 = [_]i32{0} ** 256;
+    var window_freq: [256]i32 = @splat(0);
 
     // Initialize first window
     for (text[0..pattern.len]) |c| {
@@ -273,7 +273,7 @@ pub fn countAnagramPairs(strings: []const []const u8) usize {
 /// const result2 = areAnagramsIgnoreCaseAndSpaces("Hello World", "world hello");  // true
 /// ```
 pub fn areAnagramsIgnoreCaseAndSpaces(s1: []const u8, s2: []const u8) bool {
-    var freq: [256]i32 = [_]i32{0} ** 256;
+    var freq: [256]i32 = @splat(0);
 
     // Count s1 (lowercase, skip spaces)
     for (s1) |c| {

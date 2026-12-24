@@ -170,9 +170,9 @@ pub fn XGBoost(comptime T: type) type {
             return Self{
                 .allocator = allocator,
                 .config = config,
-                .trees = ArrayList(*TreeNode).init(allocator),
+                .trees = .empty,
                 .base_prediction = 0,
-                .selected_features = ArrayList(usize).init(allocator),
+                .selected_features = .empty,
                 .prng = std.Random.DefaultPrng.init(config.random_seed),
             };
         }
@@ -186,8 +186,8 @@ pub fn XGBoost(comptime T: type) type {
                 tree.deinit(self.allocator);
                 self.allocator.destroy(tree);
             }
-            self.trees.deinit();
-            self.selected_features.deinit();
+            self.trees.deinit(self.allocator);
+            self.selected_features.deinit(self.allocator);
         }
 
         /// Train XGBoost model on dataset.
@@ -366,10 +366,10 @@ pub fn XGBoost(comptime T: type) type {
             }
 
             // Split data
-            var left_indices = ArrayList(usize).init(self.allocator);
-            defer left_indices.deinit();
-            var right_indices = ArrayList(usize).init(self.allocator);
-            defer right_indices.deinit();
+            var left_indices: ArrayList(usize) = .empty;
+            defer left_indices.deinit(self.allocator);
+            var right_indices: ArrayList(usize) = .empty;
+            defer right_indices.deinit(self.allocator);
 
             for (indices) |idx| {
                 if (X[idx][best_feature] <= best_threshold) {

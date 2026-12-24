@@ -45,10 +45,10 @@ pub fn GaussianNaiveBayes(comptime T: type) type {
         pub fn init(allocator: Allocator, var_smoothing: T) Self {
             return .{
                 .allocator = allocator,
-                .classes = ArrayList(i32).init(allocator),
-                .class_priors = ArrayList(T).init(allocator),
-                .means = ArrayList(ArrayList(T)).init(allocator),
-                .variances = ArrayList(ArrayList(T)).init(allocator),
+                .classes = .empty,
+                .class_priors = .empty,
+                .means = .empty,
+                .variances = .empty,
                 .n_features = 0,
                 .var_smoothing = var_smoothing,
             };
@@ -57,16 +57,16 @@ pub fn GaussianNaiveBayes(comptime T: type) type {
         /// Free all memory
         /// Time: O(k × m) | Space: O(1)
         pub fn deinit(self: *Self) void {
-            self.classes.deinit();
-            self.class_priors.deinit();
+            self.classes.deinit(self.allocator);
+            self.class_priors.deinit(self.allocator);
             for (self.means.items) |*mean_list| {
-                mean_list.deinit();
+                mean_list.deinit(self.allocator);
             }
-            self.means.deinit();
+            self.means.deinit(self.allocator);
             for (self.variances.items) |*var_list| {
-                var_list.deinit();
+                var_list.deinit(self.allocator);
             }
-            self.variances.deinit();
+            self.variances.deinit(self.allocator);
         }
 
         /// Train the classifier on labeled data
@@ -84,11 +84,11 @@ pub fn GaussianNaiveBayes(comptime T: type) type {
             self.classes.clearRetainingCapacity();
             self.class_priors.clearRetainingCapacity();
             for (self.means.items) |*mean_list| {
-                mean_list.deinit();
+                mean_list.deinit(self.allocator);
             }
             self.means.clearRetainingCapacity();
             for (self.variances.items) |*var_list| {
-                var_list.deinit();
+                var_list.deinit(self.allocator);
             }
             self.variances.clearRetainingCapacity();
 
@@ -104,7 +104,7 @@ pub fn GaussianNaiveBayes(comptime T: type) type {
             // Store classes sorted
             var class_iter = class_counts.keyIterator();
             while (class_iter.next()) |class_ptr| {
-                try self.classes.append(class_ptr.*);
+                try self.classes.append(self.allocator, class_ptr.*);
             }
             std.mem.sort(i32, self.classes.items, {}, comptime std.sort.asc(i32));
 
@@ -114,13 +114,13 @@ pub fn GaussianNaiveBayes(comptime T: type) type {
             for (self.classes.items) |class| {
                 const count = class_counts.get(class).?;
                 const prior = @as(T, @floatFromInt(count)) / @as(T, @floatFromInt(n_samples));
-                try self.class_priors.append(prior);
+                try self.class_priors.append(self.allocator, prior);
             }
 
             // Calculate mean and variance for each class and feature
             for (0..n_classes) |c| {
-                var class_means = ArrayList(T).init(self.allocator);
-                var class_vars = ArrayList(T).init(self.allocator);
+                var class_means: ArrayList(T) = .empty;
+                var class_vars: ArrayList(T) = .empty;
 
                 for (0..self.n_features) |f| {
                     var sum: T = 0.0;
@@ -135,7 +135,7 @@ pub fn GaussianNaiveBayes(comptime T: type) type {
                     }
 
                     const mean = if (count > 0) sum / @as(T, @floatFromInt(count)) else 0.0;
-                    try class_means.append(mean);
+                    try class_means.append(self.allocator, mean);
 
                     // Calculate variance
                     var var_sum: T = 0.0;
@@ -150,11 +150,11 @@ pub fn GaussianNaiveBayes(comptime T: type) type {
                         var_sum / @as(T, @floatFromInt(count)) + self.var_smoothing
                     else
                         self.var_smoothing;
-                    try class_vars.append(variance);
+                    try class_vars.append(self.allocator, variance);
                 }
 
-                try self.means.append(class_means);
-                try self.variances.append(class_vars);
+                try self.means.append(self.allocator, class_means);
+                try self.variances.append(self.allocator, class_vars);
             }
         }
 
@@ -550,18 +550,18 @@ test "GaussianNaiveBayes: large dataset" {
     const allocator = std.testing.allocator;
 
     // Generate 100 samples, 10 features, 3 classes
-    var X = std.ArrayList([]f64).init(allocator);
+    var X: std.ArrayList([]f64) = .empty;
     defer {
         for (X.items) |row| {
             allocator.free(row);
         }
-        X.deinit();
+        X.deinit(allocator);
     }
 
-    var y = std.ArrayList(i32).init(allocator);
-    defer y.deinit();
+    var y: std.ArrayList(i32) = .empty;
+    defer y.deinit(allocator);
 
-    var prng = std.rand.DefaultPrng.init(42);
+    var prng = std.Random.DefaultPrng.init(42);
     const random = prng.random();
 
     for (0..100) |i| {
@@ -570,8 +570,8 @@ test "GaussianNaiveBayes: large dataset" {
         for (0..10) |j| {
             row[j] = random.float(f64) * 10.0 + @as(f64, @floatFromInt(class)) * 5.0;
         }
-        try X.append(row);
-        try y.append(class);
+        try X.append(allocator, row);
+        try y.append(allocator, class);
     }
 
     var nb = GaussianNaiveBayes(f64).init(allocator, 1e-9);

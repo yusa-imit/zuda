@@ -195,25 +195,25 @@ pub fn ExtraTrees(comptime T: type) type {
             }
 
             // Split data
-            var left_X = std.ArrayList([]const T).init(self.allocator);
-            defer left_X.deinit();
-            var left_y = std.ArrayList(T).init(self.allocator);
-            defer left_y.deinit();
-            var right_X = std.ArrayList([]const T).init(self.allocator);
-            defer right_X.deinit();
-            var right_y = std.ArrayList(T).init(self.allocator);
-            defer right_y.deinit();
+            var left_X: std.ArrayList([]const T) = .empty;
+            defer left_X.deinit(self.allocator);
+            var left_y: std.ArrayList(T) = .empty;
+            defer left_y.deinit(self.allocator);
+            var right_X: std.ArrayList([]const T) = .empty;
+            defer right_X.deinit(self.allocator);
+            var right_y: std.ArrayList(T) = .empty;
+            defer right_y.deinit(self.allocator);
 
             const feat = best_feature.?;
             const thresh = best_threshold.?;
 
             for (X, 0..) |sample, i| {
                 if (sample[feat] <= thresh) {
-                    try left_X.append(sample);
-                    try left_y.append(y[i]);
+                    try left_X.append(self.allocator, sample);
+                    try left_y.append(self.allocator, y[i]);
                 } else {
-                    try right_X.append(sample);
-                    try right_y.append(y[i]);
+                    try right_X.append(self.allocator, sample);
+                    try right_y.append(self.allocator, y[i]);
                 }
             }
 
@@ -274,16 +274,16 @@ pub fn ExtraTrees(comptime T: type) type {
 
         /// Compute impurity score for a split
         fn computeScore(self: *Self, X: []const []const T, y: []const T, feature: usize, threshold: T) !T {
-            var left_y = std.ArrayList(T).init(self.allocator);
-            defer left_y.deinit();
-            var right_y = std.ArrayList(T).init(self.allocator);
-            defer right_y.deinit();
+            var left_y: std.ArrayList(T) = .empty;
+            defer left_y.deinit(self.allocator);
+            var right_y: std.ArrayList(T) = .empty;
+            defer right_y.deinit(self.allocator);
 
             for (X, 0..) |sample, i| {
                 if (sample[feature] <= threshold) {
-                    try left_y.append(y[i]);
+                    try left_y.append(self.allocator, y[i]);
                 } else {
-                    try right_y.append(y[i]);
+                    try right_y.append(self.allocator, y[i]);
                 }
             }
 

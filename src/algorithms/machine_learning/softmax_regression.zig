@@ -69,9 +69,9 @@ pub fn SoftmaxRegression(comptime T: type) type {
         pub fn init(allocator: Allocator, learning_rate: T, l2_lambda: T, max_iter: usize, tolerance: T) Self {
             return .{
                 .allocator = allocator,
-                .weights = ArrayList(ArrayList(T)).init(allocator),
-                .biases = ArrayList(T).init(allocator),
-                .classes = ArrayList(i32).init(allocator),
+                .weights = .empty,
+                .biases = .empty,
+                .classes = .empty,
                 .n_features = 0,
                 .learning_rate = learning_rate,
                 .l2_lambda = l2_lambda,
@@ -84,11 +84,11 @@ pub fn SoftmaxRegression(comptime T: type) type {
         /// Time: O(k × m) | Space: O(1)
         pub fn deinit(self: *Self) void {
             for (self.weights.items) |*weight_vec| {
-                weight_vec.deinit();
+                weight_vec.deinit(self.allocator);
             }
-            self.weights.deinit();
-            self.biases.deinit();
-            self.classes.deinit();
+            self.weights.deinit(self.allocator);
+            self.biases.deinit(self.allocator);
+            self.classes.deinit(self.allocator);
         }
 
         /// Train the classifier using batch gradient descent
@@ -122,7 +122,7 @@ pub fn SoftmaxRegression(comptime T: type) type {
             self.classes.clearRetainingCapacity();
             var class_iter = class_set.keyIterator();
             while (class_iter.next()) |key| {
-                try self.classes.append(key.*);
+                try self.classes.append(self.allocator, key.*);
             }
             std.mem.sort(i32, self.classes.items, {}, std.sort.asc(i32));
 
@@ -133,20 +133,20 @@ pub fn SoftmaxRegression(comptime T: type) type {
 
             // Clear existing weights
             for (self.weights.items) |*weight_vec| {
-                weight_vec.deinit();
+                weight_vec.deinit(self.allocator);
             }
             self.weights.clearRetainingCapacity();
             self.biases.clearRetainingCapacity();
 
             // Allocate weight matrix [k][m] and bias vector [k]
             for (0..n_classes) |_| {
-                var weight_vec = ArrayList(T).init(self.allocator);
+                var weight_vec: ArrayList(T) = .empty;
                 for (0..self.n_features) |_| {
                     const val = (random.float(T) - 0.5) * scale;
-                    try weight_vec.append(val);
+                    try weight_vec.append(self.allocator, val);
                 }
-                try self.weights.append(weight_vec);
-                try self.biases.append(0.0);
+                try self.weights.append(self.allocator, weight_vec);
+                try self.biases.append(self.allocator, 0.0);
             }
 
             // Training loop - batch gradient descent
@@ -156,12 +156,12 @@ pub fn SoftmaxRegression(comptime T: type) type {
                 _ = iter;
 
                 // Allocate temporary storage for probabilities [n][k]
-                var probs = ArrayList(ArrayList(T)).init(self.allocator);
+                var probs: ArrayList(ArrayList(T)) = .empty;
                 defer {
                     for (probs.items) |*prob_vec| {
-                        prob_vec.deinit();
+                        prob_vec.deinit(self.allocator);
                     }
-                    probs.deinit();
+                    probs.deinit(self.allocator);
                 }
 
                 // Forward pass: compute softmax probabilities for all samples
@@ -169,7 +169,7 @@ pub fn SoftmaxRegression(comptime T: type) type {
 
                 for (X, 0..) |sample, i| {
                     const sample_probs = try self.softmax(sample);
-                    try probs.append(sample_probs);
+                    try probs.append(self.allocator, sample_probs);
 
                     // Compute cross-entropy loss for this sample
                     const true_class_idx = self.getClassIndex(y[i]) orelse return error.UnknownClass;
@@ -200,9 +200,9 @@ pub fn SoftmaxRegression(comptime T: type) type {
                 for (0..n_classes) |k| {
                     // Gradient accumulator for class k
                     var grad_w = try ArrayList(T).initCapacity(self.allocator, self.n_features);
-                    defer grad_w.deinit();
+                    defer grad_w.deinit(self.allocator);
                     for (0..self.n_features) |_| {
-                        try grad_w.append(0.0);
+                        try grad_w.append(self.allocator, 0.0);
                     }
                     var grad_b: T = 0.0;
 
@@ -245,13 +245,13 @@ pub fn SoftmaxRegression(comptime T: type) type {
             if (X.len == 0) return error.EmptyData;
             if (self.classes.items.len == 0) return error.ModelNotFitted;
 
-            var predictions = ArrayList(i32).init(self.allocator);
+            var predictions: ArrayList(i32) = .empty;
 
             for (X) |sample| {
                 if (sample.len != self.n_features) return error.MismatchedDimensions;
 
                 var probs = try self.softmax(sample);
-                defer probs.deinit();
+                defer probs.deinit(self.allocator);
 
                 // Find class with maximum probability
                 var max_prob: T = probs.items[0];
@@ -263,7 +263,7 @@ pub fn SoftmaxRegression(comptime T: type) type {
                     }
                 }
 
-                try predictions.append(self.classes.items[max_idx]);
+                try predictions.append(self.allocator, self.classes.items[max_idx]);
             }
 
             return predictions;
@@ -277,20 +277,20 @@ pub fn SoftmaxRegression(comptime T: type) type {
             if (X.len == 0) return error.EmptyData;
             if (self.classes.items.len == 0) return error.ModelNotFitted;
 
-            var all_probs = ArrayList(ArrayList(T)).init(self.allocator);
+            var all_probs: ArrayList(ArrayList(T)) = .empty;
 
             for (X) |sample| {
                 if (sample.len != self.n_features) {
                     // Cleanup on error
                     for (all_probs.items) |*prob_vec| {
-                        prob_vec.deinit();
+                        prob_vec.deinit(self.allocator);
                     }
-                    all_probs.deinit();
+                    all_probs.deinit(self.allocator);
                     return error.MismatchedDimensions;
                 }
 
                 const probs = try self.softmax(sample);
-                try all_probs.append(probs);
+                try all_probs.append(self.allocator, probs);
             }
 
             return all_probs;
@@ -306,7 +306,7 @@ pub fn SoftmaxRegression(comptime T: type) type {
             if (X.len != y.len) return error.MismatchedDimensions;
 
             var predictions = try self.predict(X);
-            defer predictions.deinit();
+            defer predictions.deinit(self.allocator);
 
             var correct: usize = 0;
             for (predictions.items, 0..) |pred, i| {
@@ -351,8 +351,8 @@ pub fn SoftmaxRegression(comptime T: type) type {
         /// Uses log-sum-exp trick for numerical stability
         /// Time: O(m × k) | Space: O(k)
         fn softmax(self: *const Self, x: []const T) !ArrayList(T) {
-            var logits = ArrayList(T).init(self.allocator);
-            defer logits.deinit();
+            var logits: ArrayList(T) = .empty;
+            defer logits.deinit(self.allocator);
 
             // Compute linear combinations z_k = w_k·x + b_k
             for (self.weights.items, 0..) |weight_vec, k| {
@@ -360,7 +360,7 @@ pub fn SoftmaxRegression(comptime T: type) type {
                 for (weight_vec.items, 0..) |w, j| {
                     z += w * x[j];
                 }
-                try logits.append(z);
+                try logits.append(self.allocator, z);
             }
 
             // Find max logit for numerical stability (log-sum-exp trick)
@@ -373,10 +373,10 @@ pub fn SoftmaxRegression(comptime T: type) type {
 
             // Compute exp(z - max) and sum
             var exp_sum: T = 0.0;
-            var exp_logits = ArrayList(T).init(self.allocator);
+            var exp_logits: ArrayList(T) = .empty;
             for (logits.items) |z| {
                 const exp_z = @exp(z - max_logit);
-                try exp_logits.append(exp_z);
+                try exp_logits.append(self.allocator, exp_z);
                 exp_sum += exp_z;
             }
 
@@ -419,7 +419,7 @@ test "SoftmaxRegression: basic 3-class classification" {
 
     // Check predictions on training data
     var predictions = try model.predict(&X);
-    defer predictions.deinit();
+    defer predictions.deinit(allocator);
 
     try std.testing.expectEqual(@as(usize, 9), predictions.items.len);
 
@@ -448,9 +448,9 @@ test "SoftmaxRegression: probability predictions sum to 1" {
     var probs = try model.predictProba(&X);
     defer {
         for (probs.items) |*prob_vec| {
-            prob_vec.deinit();
+            prob_vec.deinit(allocator);
         }
-        probs.deinit();
+        probs.deinit(allocator);
     }
 
     // Check that probabilities sum to approximately 1.0
@@ -472,7 +472,7 @@ test "SoftmaxRegression: probability predictions sum to 1" {
 test "SoftmaxRegression: getWeights and getBiases" {
     const allocator = std.testing.allocator;
 
-    const X = [_][]const f64{ &.{ 1.0 }, &.{ 2.0 }, &.{ 3.0 }, &.{ 4.0 } };
+    const X = [_][]const f64{ &.{1.0}, &.{2.0}, &.{3.0}, &.{4.0} };
     const y = [_]i32{ 0, 0, 1, 1 };
 
     var model = SoftmaxRegression(f64).init(allocator, 0.1, 0.0, 100, 1e-6);
@@ -533,7 +533,7 @@ test "SoftmaxRegression: dimension mismatch" {
 test "SoftmaxRegression: insufficient classes" {
     const allocator = std.testing.allocator;
 
-    const X = [_][]const f64{ &.{ 1.0 }, &.{ 2.0 } };
+    const X = [_][]const f64{ &.{1.0}, &.{2.0} };
     const y = [_]i32{ 0, 0 }; // Only one class
 
     var model = SoftmaxRegression(f64).init(allocator, 0.1, 0.01, 100, 1e-6);
@@ -545,7 +545,7 @@ test "SoftmaxRegression: insufficient classes" {
 test "SoftmaxRegression: predict before fit" {
     const allocator = std.testing.allocator;
 
-    const X = [_][]const f64{ &.{ 1.0, 2.0 } };
+    const X = [_][]const f64{&.{ 1.0, 2.0 }};
 
     var model = SoftmaxRegression(f64).init(allocator, 0.1, 0.01, 100, 1e-6);
     defer model.deinit();
@@ -573,7 +573,7 @@ test "SoftmaxRegression: 4-class problem" {
     try std.testing.expectEqual(@as(usize, 4), model.getNumClasses());
 
     var predictions = try model.predict(&X);
-    defer predictions.deinit();
+    defer predictions.deinit(allocator);
 
     var correct: usize = 0;
     for (predictions.items, 0..) |pred, i| {
@@ -666,16 +666,16 @@ test "SoftmaxRegression: large dataset stress test" {
     const allocator = std.testing.allocator;
 
     // Generate 300 samples with 5 features, 3 classes
-    var X_list = ArrayList([]const f64).init(allocator);
+    var X_list: ArrayList([]const f64) = .empty;
     defer {
         for (X_list.items) |sample| {
             allocator.free(sample);
         }
-        X_list.deinit();
+        X_list.deinit(allocator);
     }
 
-    var y_list = ArrayList(i32).init(allocator);
-    defer y_list.deinit();
+    var y_list: ArrayList(i32) = .empty;
+    defer y_list.deinit(allocator);
 
     var prng = std.Random.DefaultPrng.init(12345);
     const random = prng.random();
@@ -689,8 +689,8 @@ test "SoftmaxRegression: large dataset stress test" {
             sample[j] = offset + random.float(f64) * 2.0;
         }
 
-        try X_list.append(sample);
-        try y_list.append(class);
+        try X_list.append(allocator, sample);
+        try y_list.append(allocator, class);
     }
 
     var model = SoftmaxRegression(f64).init(allocator, 0.05, 0.01, 300, 1e-6);
@@ -717,14 +717,14 @@ test "SoftmaxRegression: memory safety with testing.allocator" {
     try model.fit(&X, &y);
 
     var predictions = try model.predict(&X);
-    defer predictions.deinit();
+    defer predictions.deinit(allocator);
 
     var probs = try model.predictProba(&X);
     defer {
         for (probs.items) |*prob_vec| {
-            prob_vec.deinit();
+            prob_vec.deinit(allocator);
         }
-        probs.deinit();
+        probs.deinit(allocator);
     }
 
     // testing.allocator will detect any leaks

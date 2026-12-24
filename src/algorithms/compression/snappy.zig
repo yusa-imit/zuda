@@ -65,7 +65,7 @@ pub fn encode(allocator: Allocator, input: []const u8) (Allocator.Error || error
     pos += putVarint(output[pos..], input.len);
 
     // Hash table for finding matches (16-bit hash -> input position)
-    var hash_table = [_]u32{0} ** 4096;
+    var hash_table: [4096]u32 = @splat(0);
     assert(input.len < std.math.maxInt(u32));
     const hash_shift = 32 - 12; // 12-bit hash
 
@@ -361,7 +361,7 @@ test "snappy: no repetition" {
 
 test "snappy: simple repetition" {
     const allocator = testing.allocator;
-    const input = "ABCD" ** 4;
+    const input = @as(*const [4 * 4]u8, @ptrCast(&@as([4][4]u8, @splat("ABCD".*))));
 
     const compressed = try encode(allocator, input);
     defer allocator.free(compressed);
@@ -377,7 +377,11 @@ test "snappy: simple repetition" {
 test "snappy: literals between matches and matches longer than one chunk round-trip" {
     const allocator = testing.allocator;
     const block = "0123456789abcdefghij";
-    const input = block ** 20 ++ "unique tail bytes" ++ block ** 5 ++ "x";
+    const blocks_20: *const [20 * block.len]u8 =
+        @ptrCast(&@as([20][block.len]u8, @splat(block.*)));
+    const blocks_5: *const [5 * block.len]u8 =
+        @ptrCast(&@as([5][block.len]u8, @splat(block.*)));
+    const input = blocks_20 ++ "unique tail bytes" ++ blocks_5 ++ "x";
 
     const compressed = try encode(allocator, input);
     defer allocator.free(compressed);
@@ -396,7 +400,7 @@ test "snappy: claimed length beyond what the stream can expand to is rejected" {
 
 test "snappy: long repetition" {
     const allocator = testing.allocator;
-    const input = "A" ** 100;
+    const input = &@as([100:0]u8, @splat('A'));
 
     const compressed = try encode(allocator, input);
     defer allocator.free(compressed);
@@ -411,7 +415,7 @@ test "snappy: long repetition" {
 
 test "snappy: pattern repetition" {
     const allocator = testing.allocator;
-    const input = "ABCD" ** 25;
+    const input = @as(*const [25 * 4]u8, @ptrCast(&@as([25][4]u8, @splat("ABCD".*))));
 
     const compressed = try encode(allocator, input);
     defer allocator.free(compressed);
@@ -521,11 +525,11 @@ test "snappy: stress test" {
 
     // Test various patterns
     const patterns = [_][]const u8{
-        "A" ** 50,
-        "AB" ** 25,
-        "ABC" ** 17,
+        &@as([50:0]u8, @splat('A')),
+        @as(*const [25 * 2]u8, @ptrCast(&@as([25][2]u8, @splat("AB".*)))),
+        @as(*const [17 * 3]u8, @ptrCast(&@as([17][3]u8, @splat("ABC".*)))),
         "The quick brown fox jumps over the lazy dog",
-        &[_]u8{ 0x00, 0x01, 0x02 } ** 20,
+        @as(*const [20 * 3]u8, @ptrCast(&@as([20][3]u8, @splat(.{ 0x00, 0x01, 0x02 })))),
     };
 
     for (patterns) |pattern| {

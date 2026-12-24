@@ -85,12 +85,12 @@ pub fn DBSCANResult(comptime T: type) type {
         ///
         /// Time: O(n) | Space: O(m) where m = cluster size
         pub fn getClusterIndices(self: Self, allocator: Allocator, cluster_id: usize) !std.ArrayList(usize) {
-            var indices = std.ArrayList(usize).init(allocator);
-            errdefer indices.deinit();
+            var indices: std.ArrayList(usize) = .empty;
+            errdefer indices.deinit(allocator);
 
             for (self.labels, 0..) |label, i| {
                 if (label == @as(i32, @intCast(cluster_id))) {
-                    try indices.append(i);
+                    try indices.append(allocator, i);
                 }
             }
 
@@ -103,12 +103,12 @@ pub fn DBSCANResult(comptime T: type) type {
         ///
         /// Time: O(n) | Space: O(m) where m = number of noise points
         pub fn getNoiseIndices(self: Self, allocator: Allocator) !std.ArrayList(usize) {
-            var indices = std.ArrayList(usize).init(allocator);
-            errdefer indices.deinit();
+            var indices: std.ArrayList(usize) = .empty;
+            errdefer indices.deinit(allocator);
 
             for (self.labels, 0..) |label, i| {
                 if (label == -1) {
-                    try indices.append(i);
+                    try indices.append(allocator, i);
                 }
             }
 
@@ -160,13 +160,13 @@ pub fn dbscan(
     var neighbors = try allocator.alloc(std.ArrayList(usize), n);
     defer {
         for (neighbors) |*neighbor_list| {
-            neighbor_list.deinit();
+            neighbor_list.deinit(allocator);
         }
         allocator.free(neighbors);
     }
 
     for (0..n) |i| {
-        neighbors[i] = std.ArrayList(usize).init(allocator);
+        neighbors[i] = std.ArrayList(usize).empty;
     }
 
     // Compute neighbors (O(n²) naive approach)
@@ -175,7 +175,7 @@ pub fn dbscan(
             if (i == j) continue;
             const dist = euclideanDistance(T, ndim, data[i], data[j]);
             if (dist <= options.epsilon) {
-                try neighbors[i].append(j);
+                try neighbors[i].append(allocator, j);
             }
         }
         // Mark as core point if has enough neighbors
@@ -191,7 +191,7 @@ pub fn dbscan(
         if (labels[i] != -2 or !core_points[i]) continue;
 
         // Start new cluster
-        try expandCluster(allocator, labels, &neighbors, core_points, i, cluster_id);
+        try expandCluster(allocator, labels, neighbors, core_points, i, cluster_id);
         cluster_id += 1;
     }
 
@@ -233,11 +233,11 @@ fn expandCluster(
     start_idx: usize,
     cluster_id: i32,
 ) !void {
-    var queue = std.ArrayList(usize).init(allocator);
-    defer queue.deinit();
+    var queue: std.ArrayList(usize) = .empty;
+    defer queue.deinit(allocator);
 
     labels[start_idx] = cluster_id;
-    try queue.append(start_idx);
+    try queue.append(allocator, start_idx);
 
     var idx: usize = 0;
     while (idx < queue.items.len) : (idx += 1) {
@@ -254,7 +254,7 @@ fn expandCluster(
 
             // Add to queue if core point (density-reachable)
             if (core_points[neighbor_idx]) {
-                try queue.append(neighbor_idx);
+                try queue.append(allocator, neighbor_idx);
             }
         }
     }
@@ -497,7 +497,7 @@ test "DBSCAN - getClusterIndices" {
     const allocator = testing.allocator;
 
     const data = [_][2]f64{
-        .{ 1.0, 1.0 }, .{ 1.5, 1.5 }, .{ 2.0, 2.0 },
+        .{ 1.0, 1.0 },   .{ 1.5, 1.5 },   .{ 2.0, 2.0 },
         .{ 10.0, 10.0 }, .{ 10.5, 10.5 },
     };
 
@@ -507,7 +507,7 @@ test "DBSCAN - getClusterIndices" {
     // Get indices for first cluster (whichever cluster point 0 is in)
     const cluster_id: usize = @intCast(result.labels[0]);
     var indices = try result.getClusterIndices(allocator, cluster_id);
-    defer indices.deinit();
+    defer indices.deinit(allocator);
 
     try testing.expectEqual(@as(usize, 3), indices.items.len);
 }
@@ -516,7 +516,7 @@ test "DBSCAN - getNoiseIndices" {
     const allocator = testing.allocator;
 
     const data = [_][2]f64{
-        .{ 1.0, 1.0 }, .{ 1.5, 1.5 }, .{ 2.0, 2.0 },
+        .{ 1.0, 1.0 },   .{ 1.5, 1.5 },     .{ 2.0, 2.0 },
         .{ 50.0, 50.0 }, .{ -50.0, -50.0 },
     };
 
@@ -524,7 +524,7 @@ test "DBSCAN - getNoiseIndices" {
     defer result.deinit(allocator);
 
     var noise = try result.getNoiseIndices(allocator);
-    defer noise.deinit();
+    defer noise.deinit(allocator);
 
     try testing.expectEqual(@as(usize, 2), noise.items.len);
     try testing.expectEqual(@as(usize, 3), noise.items[0]);
@@ -560,7 +560,7 @@ test "DBSCAN - memory safety with testing.allocator" {
     const allocator = testing.allocator;
 
     const data = [_][2]f64{
-        .{ 0.0, 0.0 }, .{ 1.0, 1.0 }, .{ 2.0, 2.0 },
+        .{ 0.0, 0.0 },   .{ 1.0, 1.0 },   .{ 2.0, 2.0 },
         .{ 10.0, 10.0 }, .{ 11.0, 11.0 },
     };
 
@@ -571,10 +571,10 @@ test "DBSCAN - memory safety with testing.allocator" {
     defer allocator.free(sizes);
 
     var indices = try result.getClusterIndices(allocator, 0);
-    defer indices.deinit();
+    defer indices.deinit(allocator);
 
     var noise = try result.getNoiseIndices(allocator);
-    defer noise.deinit();
+    defer noise.deinit(allocator);
 
     // If we reach here without leaks, memory safety is verified
 }

@@ -242,8 +242,8 @@ zig build bench
 ./zig-out/bin/bench_scientific
 
 # Build with different optimization levels
-zig build -Doptimize=ReleaseFast  # Maximum performance
-zig build -Doptimize=ReleaseSafe  # With safety checks
+zig build -Doptimize=fast  # Maximum performance
+zig build -Doptimize=safe  # With safety checks
 ```
 
 ---

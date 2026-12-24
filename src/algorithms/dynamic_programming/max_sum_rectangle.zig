@@ -8,7 +8,6 @@ const Allocator = std.mem.Allocator;
 /// compression and row iteration.
 ///
 /// Reference: Extension of Kadane's algorithm to 2D (1977)
-
 /// Result of maximum sum rectangle query
 pub fn RectangleResult(comptime T: type) type {
     return struct {
@@ -56,7 +55,7 @@ pub fn maxSumRectangle(
     const temp = try allocator.alloc(T, rows);
     defer allocator.free(temp);
 
-    var max_sum: T = std.math.minInt(T);
+    var max_sum: T = if (@typeInfo(T) == .int) std.math.minInt(T) else -std.math.inf(T);
     var final_left: usize = 0;
     var final_right: usize = 0;
     var final_top: usize = 0;
@@ -100,17 +99,19 @@ pub fn maxSumRectangle(
 }
 
 /// Kadane's algorithm result for 1D array
-const Kadane1DResult = struct {
-    sum: anytype,
-    start: usize,
-    end: usize,
-};
+fn Kadane1DResult(comptime T: type) type {
+    return struct {
+        sum: T,
+        start: usize,
+        end: usize,
+    };
+}
 
 /// Apply Kadane's algorithm to find maximum sum subarray in 1D
 ///
 /// Time: O(n)
 /// Space: O(1)
-fn kadane1D(comptime T: type, arr: []const T) Kadane1DResult {
+fn kadane1D(comptime T: type, arr: []const T) Kadane1DResult(T) {
     var max_sum = arr[0];
     var current_sum = arr[0];
     var start: usize = 0;
@@ -134,7 +135,7 @@ fn kadane1D(comptime T: type, arr: []const T) Kadane1DResult {
         }
     }
 
-    return Kadane1DResult{
+    return Kadane1DResult(T){
         .sum = max_sum,
         .start = start,
         .end = end,
@@ -161,7 +162,7 @@ pub fn maxSumRectangleBy(
     const temp = try allocator.alloc(T, rows);
     defer allocator.free(temp);
 
-    var max_sum: T = std.math.minInt(T);
+    var max_sum: T = if (@typeInfo(T) == .int) std.math.minInt(T) else -std.math.inf(T);
     var final_left: usize = 0;
     var final_right: usize = 0;
     var final_top: usize = 0;
@@ -198,7 +199,7 @@ pub fn maxSumRectangleBy(
     };
 }
 
-fn kadane1DBy(comptime T: type, arr: []const T, comptime compareFn: fn (T, T) bool) Kadane1DResult {
+fn kadane1DBy(comptime T: type, arr: []const T, comptime compareFn: fn (T, T) bool) Kadane1DResult(T) {
     var max_sum = arr[0];
     var current_sum = arr[0];
     var start: usize = 0;
@@ -220,7 +221,7 @@ fn kadane1DBy(comptime T: type, arr: []const T, comptime compareFn: fn (T, T) bo
         }
     }
 
-    return Kadane1DResult{
+    return Kadane1DResult(T){
         .sum = max_sum,
         .start = start,
         .end = end,
@@ -299,13 +300,13 @@ pub fn findAllMaxSumRectangles(
 ) ![]RectangleResult(T) {
     if (rows == 0 or cols == 0) return error.EmptyMatrix;
 
-    var rectangles = std.ArrayList(RectangleResult(T)).init(allocator);
-    errdefer rectangles.deinit();
+    var rectangles: std.ArrayList(RectangleResult(T)) = .empty;
+    errdefer rectangles.deinit(allocator);
 
     const temp = try allocator.alloc(T, rows);
     defer allocator.free(temp);
 
-    var max_sum: T = std.math.minInt(T);
+    var max_sum: T = if (@typeInfo(T) == .int) std.math.minInt(T) else -std.math.inf(T);
 
     var left: usize = 0;
     while (left < cols) : (left += 1) {
@@ -323,7 +324,7 @@ pub fn findAllMaxSumRectangles(
                 // Found new maximum, clear previous results
                 rectangles.clearRetainingCapacity();
                 max_sum = kadane_result.sum;
-                try rectangles.append(RectangleResult(T){
+                try rectangles.append(allocator, RectangleResult(T){
                     .sum = max_sum,
                     .top = kadane_result.start,
                     .left = left,
@@ -332,7 +333,7 @@ pub fn findAllMaxSumRectangles(
                 });
             } else if (kadane_result.sum == max_sum) {
                 // Found another rectangle with maximum sum
-                try rectangles.append(RectangleResult(T){
+                try rectangles.append(allocator, RectangleResult(T){
                     .sum = max_sum,
                     .top = kadane_result.start,
                     .left = left,
@@ -343,7 +344,7 @@ pub fn findAllMaxSumRectangles(
         }
     }
 
-    return rectangles.toOwnedSlice();
+    return rectangles.toOwnedSlice(allocator);
 }
 
 /// Find minimum sum rectangle (minimum submatrix)

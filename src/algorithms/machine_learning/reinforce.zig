@@ -70,8 +70,8 @@ const Step = struct {
 /// defer agent.deinit();
 ///
 /// // Generate episode and learn
-/// var episode = std.ArrayList(Step).init(allocator);
-/// defer episode.deinit();
+/// var episode: std.ArrayList(Step) = .empty;
+/// defer episode.deinit(allocator);
 /// // ... collect episode steps ...
 /// try agent.learn(&episode);
 /// ```
@@ -169,11 +169,11 @@ pub fn REINFORCE(comptime T: type) type {
 
         /// Select action from policy π(·|s)
         ///
-        /// Uses softmax probabilities for stochastic sampling.
+        /// Uses softmax probabilities for stochastic sampling; `rng` supplies the draw.
         ///
         /// Time: O(|A|)
         /// Space: O(1)
-        pub fn selectAction(self: Self, state: usize) !usize {
+        pub fn selectAction(self: Self, state: usize, rng: std.Random) !usize {
             if (state >= self.n_states) return error.InvalidState;
 
             const probs = try self.allocator.alloc(T, self.n_actions);
@@ -182,8 +182,7 @@ pub fn REINFORCE(comptime T: type) type {
             try self.getPolicy(state, probs);
 
             // Sample from categorical distribution
-            const rand = std.crypto.random;
-            const r: T = @floatCast(rand.float(f64));
+            const r: T = @floatCast(rng.float(f64));
             var cumulative: T = 0.0;
             for (probs, 0..) |p, a| {
                 cumulative += p;
@@ -405,10 +404,10 @@ test "REINFORCE: simple 2-state chain learning" {
     defer agent.deinit();
 
     // Episode: s0 -a0-> r=1 -> s1 (terminal)
-    var episode = std.ArrayList(Step).init(allocator);
-    defer episode.deinit();
+    var episode: std.ArrayList(Step) = .empty;
+    defer episode.deinit(allocator);
 
-    try episode.append(.{ .state = 0, .action = 0, .reward = 1.0 });
+    try episode.append(allocator, .{ .state = 0, .action = 0, .reward = 1.0 });
 
     try agent.learn(&episode);
 
@@ -441,11 +440,11 @@ test "REINFORCE: return computation" {
     defer agent.deinit();
 
     // Episode: r1=1, r2=2 -> Returns: G0=1+0.9*2=2.8, G1=2
-    var episode = std.ArrayList(Step).init(allocator);
-    defer episode.deinit();
+    var episode: std.ArrayList(Step) = .empty;
+    defer episode.deinit(allocator);
 
-    try episode.append(.{ .state = 0, .action = 0, .reward = 1.0 });
-    try episode.append(.{ .state = 1, .action = 1, .reward = 2.0 });
+    try episode.append(allocator, .{ .state = 0, .action = 0, .reward = 1.0 });
+    try episode.append(allocator, .{ .state = 1, .action = 1, .reward = 2.0 });
 
     const initial_pref = agent.preferences[0][0];
     try agent.learn(&episode);
@@ -466,10 +465,10 @@ test "REINFORCE: policy convergence on simple task" {
 
     // Train on: always choosing action 0 in state 0 gives reward 10
     for (0..100) |_| {
-        var episode = std.ArrayList(Step).init(allocator);
-        defer episode.deinit();
+        var episode: std.ArrayList(Step) = .empty;
+        defer episode.deinit(allocator);
 
-        try episode.append(.{ .state = 0, .action = 0, .reward = 10.0 });
+        try episode.append(allocator, .{ .state = 0, .action = 0, .reward = 10.0 });
 
         try agent.learn(&episode);
     }
@@ -538,7 +537,8 @@ test "REINFORCE: error handling - invalid states" {
     defer allocator.free(probs);
 
     try testing.expectError(error.InvalidState, agent.getPolicy(5, probs));
-    try testing.expectError(error.InvalidState, agent.selectAction(5));
+    var prng = std.Random.DefaultPrng.init(1);
+    try testing.expectError(error.InvalidState, agent.selectAction(5, prng.random()));
     try testing.expectError(error.InvalidState, agent.greedyAction(5));
 }
 
@@ -548,10 +548,10 @@ test "REINFORCE: error handling - invalid actions" {
     var agent = try REINFORCE(f64).init(allocator, 2, 3, .{});
     defer agent.deinit();
 
-    var episode = std.ArrayList(Step).init(allocator);
-    defer episode.deinit();
+    var episode: std.ArrayList(Step) = .empty;
+    defer episode.deinit(allocator);
 
-    try episode.append(.{ .state = 0, .action = 10, .reward = 1.0 });
+    try episode.append(allocator, .{ .state = 0, .action = 10, .reward = 1.0 });
 
     try testing.expectError(error.InvalidAction, agent.learn(&episode));
 }
@@ -615,12 +615,12 @@ test "REINFORCE: multi-step episode learning" {
     defer agent.deinit();
 
     // Episode: s0 -a0-> r=1 -> s1 -a1-> r=2 -> s2 -a0-> r=3 -> terminal
-    var episode = std.ArrayList(Step).init(allocator);
-    defer episode.deinit();
+    var episode: std.ArrayList(Step) = .empty;
+    defer episode.deinit(allocator);
 
-    try episode.append(.{ .state = 0, .action = 0, .reward = 1.0 });
-    try episode.append(.{ .state = 1, .action = 1, .reward = 2.0 });
-    try episode.append(.{ .state = 2, .action = 0, .reward = 3.0 });
+    try episode.append(allocator, .{ .state = 0, .action = 0, .reward = 1.0 });
+    try episode.append(allocator, .{ .state = 1, .action = 1, .reward = 2.0 });
+    try episode.append(allocator, .{ .state = 2, .action = 0, .reward = 3.0 });
 
     const initial_pref_00 = agent.preferences[0][0];
 
@@ -636,11 +636,11 @@ test "REINFORCE: memory safety" {
     var agent = try REINFORCE(f64).init(allocator, 5, 3, .{});
     defer agent.deinit();
 
-    var episode = std.ArrayList(Step).init(allocator);
-    defer episode.deinit();
+    var episode: std.ArrayList(Step) = .empty;
+    defer episode.deinit(allocator);
 
-    try episode.append(.{ .state = 0, .action = 1, .reward = 5.0 });
-    try episode.append(.{ .state = 1, .action = 0, .reward = 3.0 });
+    try episode.append(allocator, .{ .state = 0, .action = 1, .reward = 5.0 });
+    try episode.append(allocator, .{ .state = 1, .action = 0, .reward = 3.0 });
 
     try agent.learn(&episode);
 

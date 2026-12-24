@@ -62,7 +62,7 @@ pub fn LinearRegression(comptime T: type) type {
         pub fn init(allocator: Allocator) Self {
             return .{
                 .allocator = allocator,
-                .weights = ArrayList(T).init(allocator),
+                .weights = .empty,
                 .bias = 0.0,
                 .n_features = 0,
                 .trained = false,
@@ -72,7 +72,7 @@ pub fn LinearRegression(comptime T: type) type {
         /// Free all allocated memory
         /// Time: O(1) | Space: O(1)
         pub fn deinit(self: *Self) void {
-            self.weights.deinit();
+            self.weights.deinit(self.allocator);
         }
 
         /// Train using Ordinary Least Squares (closed-form solution)
@@ -189,7 +189,7 @@ pub fn LinearRegression(comptime T: type) type {
             }
 
             // Store weights
-            try self.weights.resize(m);
+            try self.weights.resize(self.allocator, m);
             @memcpy(self.weights.items, w);
 
             // Compute bias (intercept) as mean(y) - mean(X) · w
@@ -225,7 +225,7 @@ pub fn LinearRegression(comptime T: type) type {
             self.n_features = m;
 
             // Initialize weights and bias
-            try self.weights.resize(m);
+            try self.weights.resize(self.allocator, m);
             @memset(self.weights.items, 0);
             self.bias = 0;
 
@@ -623,16 +623,16 @@ test "LinearRegression: large dataset stress test" {
     const n = 1000;
     const m = 5;
 
-    var X_list = std.ArrayList([]f64).init(allocator);
+    var X_list: std.ArrayList([]f64) = .empty;
     defer {
         for (X_list.items) |row| {
             allocator.free(row);
         }
-        X_list.deinit();
+        X_list.deinit(allocator);
     }
 
-    var y_list = std.ArrayList(f64).init(allocator);
-    defer y_list.deinit();
+    var y_list: std.ArrayList(f64) = .empty;
+    defer y_list.deinit(allocator);
 
     var prng = std.Random.DefaultPrng.init(42);
     const random = prng.random();
@@ -643,14 +643,14 @@ test "LinearRegression: large dataset stress test" {
         for (0..m) |j| {
             row[j] = random.float(f64) * 10.0;
         }
-        try X_list.append(row);
+        try X_list.append(allocator, row);
 
         var y_val: f64 = 0;
         for (0..m) |j| {
             y_val += @as(f64, @floatFromInt(j + 1)) * row[j];
         }
         y_val += random.float(f64) * 0.1; // Small noise
-        try y_list.append(y_val);
+        try y_list.append(allocator, y_val);
     }
 
     var model = LinearRegression(f64).init(allocator);

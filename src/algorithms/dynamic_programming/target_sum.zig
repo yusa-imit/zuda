@@ -25,7 +25,6 @@ const Allocator = std.mem.Allocator;
 ///
 /// Time complexity: O(n × sum) where n = array length, sum = total of all elements
 /// Space complexity: O(sum) with space optimization, O(n × sum) with 2D DP
-
 /// Count the number of ways to assign +/- signs to reach the target sum.
 ///
 /// Uses bottom-up DP with space optimization. The algorithm reduces the problem to
@@ -143,7 +142,7 @@ pub fn findTargetSumWaysTable(comptime T: type, allocator: Allocator, nums: []co
             }
             // Add contribution from current number
             if (j >= num_usize) {
-                const prev_val = if (i > 0) table[prev_offset + j - num_usize] else if (j == num_usize) 1 else 0;
+                const prev_val: usize = if (i > 0) table[prev_offset + j - num_usize] else if (j == num_usize) 1 else 0;
                 table[row_offset + j] += prev_val;
             }
         }
@@ -185,18 +184,19 @@ pub fn findTargetSumWaysMemo(comptime T: type, allocator: Allocator, nums: []con
         }
     };
 
-    var memo = std.HashMap(State, usize, struct {
+    const Memo = std.HashMap(State, usize, struct {
         pub fn hash(_: @This(), s: State) u64 {
             return s.hash();
         }
         pub fn eql(_: @This(), a: State, b: State) bool {
             return a.eql(b);
         }
-    }, std.hash_map.default_max_load_percentage).init(allocator);
+    }, std.hash_map.default_max_load_percentage);
+    var memo = Memo.init(allocator);
     defer memo.deinit();
 
     const Helper = struct {
-        fn solve(m: *std.HashMap(State, usize, anytype, std.hash_map.default_max_load_percentage), n: []const T, idx: usize, sum: T, tgt: T) !usize {
+        fn solve(m: *Memo, n: []const T, idx: usize, sum: T, tgt: T) !usize {
             if (idx == n.len) {
                 return if (sum == tgt) 1 else 0;
             }
@@ -230,12 +230,12 @@ pub fn findTargetSumWaysMemo(comptime T: type, allocator: Allocator, nums: []con
 /// ```zig
 /// const allocator = std.heap.page_allocator;
 /// const nums = [_]i32{ 1, 2, 3 };
-/// const assignment = try getTargetSumAssignment(i32, allocator, &nums, 0);
-/// defer if (assignment) |a| a.deinit();
+/// var assignment = try getTargetSumAssignment(i32, allocator, &nums, 0);
+/// defer if (assignment) |*a| a.deinit(allocator);
 /// // assignment might be [true, true, false] representing +1+2-3=0
 /// ```
 pub fn getTargetSumAssignment(comptime T: type, allocator: Allocator, nums: []const T, target: T) !?std.ArrayList(bool) {
-    if (nums.len == 0) return if (target == 0) std.ArrayList(bool).init(allocator) else null;
+    if (nums.len == 0) return if (target == 0) std.ArrayList(bool).empty else null;
 
     var total_sum: T = 0;
     for (nums) |num| {
@@ -269,8 +269,8 @@ pub fn getTargetSumAssignment(comptime T: type, allocator: Allocator, nums: []co
     if (!dp[dp_size - 1]) return null;
 
     // Backtrack to find assignment
-    var assignment = std.ArrayList(bool).init(allocator);
-    errdefer assignment.deinit();
+    var assignment: std.ArrayList(bool) = .empty;
+    errdefer assignment.deinit(allocator);
 
     var remaining = @as(usize, @intCast(target_sum));
     var i: usize = nums.len;
@@ -293,13 +293,13 @@ pub fn getTargetSumAssignment(comptime T: type, allocator: Allocator, nums: []co
             }
 
             if (dp[remaining - num_usize]) {
-                try assignment.append(true); // Positive
+                try assignment.append(allocator, true); // Positive
                 remaining -= num_usize;
             } else {
-                try assignment.append(false); // Negative
+                try assignment.append(allocator, false); // Negative
             }
         } else {
-            try assignment.append(false); // Must be negative
+            try assignment.append(allocator, false); // Must be negative
         }
     }
 
@@ -425,8 +425,8 @@ test "findTargetSumWaysMemo: consistency with DP" {
 test "getTargetSumAssignment: valid assignment" {
     const allocator = std.testing.allocator;
     const nums = [_]i32{ 1, 2, 3 };
-    const assignment = try getTargetSumAssignment(i32, allocator, &nums, 0);
-    defer if (assignment) |a| a.deinit();
+    var assignment = try getTargetSumAssignment(i32, allocator, &nums, 0);
+    defer if (assignment) |*a| a.deinit(allocator);
 
     try std.testing.expect(assignment != null);
     if (assignment) |a| {
@@ -443,16 +443,16 @@ test "getTargetSumAssignment: valid assignment" {
 test "getTargetSumAssignment: no valid assignment" {
     const allocator = std.testing.allocator;
     const nums = [_]i32{ 1, 2, 3 };
-    const assignment = try getTargetSumAssignment(i32, allocator, &nums, 10);
-    defer if (assignment) |a| a.deinit();
+    var assignment = try getTargetSumAssignment(i32, allocator, &nums, 10);
+    defer if (assignment) |*a| a.deinit(allocator);
     try std.testing.expect(assignment == null);
 }
 
 test "getTargetSumAssignment: single element" {
     const allocator = std.testing.allocator;
     const nums = [_]i32{5};
-    const assignment = try getTargetSumAssignment(i32, allocator, &nums, 5);
-    defer if (assignment) |a| a.deinit();
+    var assignment = try getTargetSumAssignment(i32, allocator, &nums, 5);
+    defer if (assignment) |*a| a.deinit(allocator);
 
     try std.testing.expect(assignment != null);
     if (assignment) |a| {
@@ -482,7 +482,7 @@ test "Target Sum: memory safety" {
         const ways_memo = try findTargetSumWaysMemo(i32, allocator, &nums, 1);
         _ = ways_memo;
 
-        const assignment = try getTargetSumAssignment(i32, allocator, &nums, 3);
-        if (assignment) |a| a.deinit();
+        var assignment = try getTargetSumAssignment(i32, allocator, &nums, 3);
+        if (assignment) |*a| a.deinit(allocator);
     }
 }

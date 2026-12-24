@@ -2,10 +2,10 @@
 
 > **Z**ig **U**niversal **D**atastructures and **A**lgorithms
 
-A comprehensive, production-ready library of data structures, algorithms, and scientific computing for Zig 0.16. The Zig-native alternative to NumPy/SciPy.
+A comprehensive, production-ready library of data structures, algorithms, and scientific computing for Zig 0.17. The Zig-native alternative to NumPy/SciPy.
 
 [![CI](https://github.com/yusa-imit/zuda/actions/workflows/ci.yml/badge.svg)](https://github.com/yusa-imit/zuda/actions)
-[![Zig](https://img.shields.io/badge/zig-0.16-orange)](https://ziglang.org/)
+[![Zig](https://img.shields.io/badge/zig-0.17-orange)](https://ziglang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ---
@@ -41,8 +41,8 @@ A comprehensive, production-ready library of data structures, algorithms, and sc
 
 Add to your `build.zig.zon`:
 
-> The latest release tag, v2.3.0, builds with Zig 0.15.2. `main` requires Zig 0.16.0 and ships as
-> v3.0.0; until that tag exists, pin a commit URL if you build with 0.16.
+> The latest release tag, v2.3.0, builds with Zig 0.15.2. `main` requires Zig 0.17.1 and ships as
+> v3.0.0; until that tag exists, pin a commit URL if you build with 0.17.
 
 ```zig
 .{
@@ -347,7 +347,7 @@ Contributions welcome! Please:
 - **v0.2.0**: Phase 2 complete — Trees, spatial structures, suffix arrays/trees
 - **v0.1.0**: Phase 1 complete — Foundations (lists, queues, heaps, hash tables)
 
-**Next**: v3.0.0 — the Zig 0.16 release (`std.Io` injection, seeded PRNGs); see `CHANGELOG.md` and `docs/plans/`
+**Next**: v3.0.0 — the Zig 0.17 release (`std.Io` injection, seeded PRNGs); see `CHANGELOG.md` and `docs/plans/`
 
 ---
 

@@ -586,7 +586,7 @@ test "CSR: clone" {
 test "CSR: stress test" {
     const allocator = std.testing.allocator;
 
-    var edge_list: std.ArrayList(Edge(i32)) = .{};
+    var edge_list: std.ArrayList(Edge(i32)) = .empty;
     defer edge_list.deinit(allocator);
 
     // Create a dense graph: 100 vertices, each connected to next 10

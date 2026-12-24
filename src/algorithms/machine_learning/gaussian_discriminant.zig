@@ -72,7 +72,7 @@ pub fn GaussianDiscriminant(comptime T: type) type {
                 .shared_covariance = null,
                 .n_features = 0,
                 .n_classes = 0,
-                .classes = ArrayList(usize){},
+                .classes = ArrayList(usize).empty,
             };
         }
 

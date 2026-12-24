@@ -81,7 +81,7 @@ pub fn DaryHeap(
         /// Clone the heap.
         pub fn clone(self: *const Self) !Self {
             var new = Self.init(self.allocator, self.context);
-            try new.items.appendSlice(self.items.items);
+            try new.items.appendSlice(self.allocator, self.items.items);
             return new;
         }
 
@@ -100,7 +100,7 @@ pub fn DaryHeap(
         /// Reserve capacity for at least `new_capacity` elements.
         /// Time: O(n) amortized | Space: O(n) amortized
         pub fn ensureTotalCapacity(self: *Self, new_capacity: usize) !void {
-            try self.items.ensureTotalCapacity(new_capacity);
+            try self.items.ensureTotalCapacity(self.allocator, new_capacity);
         }
 
         // -- Modification --
@@ -142,7 +142,7 @@ pub fn DaryHeap(
                 return data;
             }
 
-            const last = self.items.pop();
+            const last = self.items.pop().?; // `index` is in bounds, so the heap is not empty.
             const old = self.items.items[index];
             self.items.items[index] = last;
 
@@ -190,7 +190,7 @@ pub fn DaryHeap(
         /// Convert heap to a sorted slice (heap sort).
         /// Time: O(n * d * log_d n) | Space: O(n)
         pub fn toSortedSlice(self: *Self, allocator: Allocator) ![]T {
-            var sorted: std.ArrayList(T) = .{};
+            var sorted: std.ArrayList(T) = .empty;
             errdefer sorted.deinit(allocator);
 
             var temp = try self.clone();

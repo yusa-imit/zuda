@@ -90,7 +90,7 @@ pub fn EdgeList(comptime T: type) type {
         pub fn init(allocator: Allocator, vertex_count: usize, directed: bool) Self {
             return .{
                 .allocator = allocator,
-                .edges = .{},
+                .edges = .empty,
                 .vertex_count = vertex_count,
                 .directed = directed,
             };
@@ -270,7 +270,7 @@ pub fn EdgeList(comptime T: type) type {
         /// Reserve capacity for edges
         /// Time: O(n) | Space: O(n)
         pub fn ensureCapacity(self: *Self, capacity: usize) !void {
-            try self.edges.ensureTotalCapacity(capacity);
+            try self.edges.ensureTotalCapacity(self.allocator, capacity);
         }
 
         /// Sort edges by (from, to) ordering

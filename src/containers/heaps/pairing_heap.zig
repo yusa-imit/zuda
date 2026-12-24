@@ -508,7 +508,7 @@ test "PairingHeap: stress test with decreaseKey" {
     var prng = std.Random.DefaultPrng.init(1337);
     const random = prng.random();
 
-    var nodes: std.ArrayList(*PairingHeap(i32, void, testLessThan).Node) = .{};
+    var nodes: std.ArrayList(*PairingHeap(i32, void, testLessThan).Node) = .empty;
     defer nodes.deinit(testing.allocator);
 
     const n = 500;

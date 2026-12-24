@@ -177,7 +177,7 @@ pub fn QRDQN(comptime T: type) type {
                 .target_b1 = target_b1,
                 .target_w2 = target_w2,
                 .target_b2 = target_b2,
-                .replay_buffer = std.ArrayList(Exp).init(allocator),
+                .replay_buffer = .empty,
                 .buffer_index = 0,
                 .epsilon = cfg.epsilon_start,
                 .steps = 0,
@@ -200,7 +200,7 @@ pub fn QRDQN(comptime T: type) type {
                 self.allocator.free(exp.state);
                 self.allocator.free(exp.next_state);
             }
-            self.replay_buffer.deinit();
+            self.replay_buffer.deinit(self.allocator);
         }
 
         /// Forward pass: compute quantiles for all actions
@@ -323,7 +323,7 @@ pub fn QRDQN(comptime T: type) type {
             };
 
             if (self.replay_buffer.items.len < self.config.buffer_capacity) {
-                try self.replay_buffer.append(exp);
+                try self.replay_buffer.append(self.allocator, exp);
             } else {
                 // Circular buffer: overwrite oldest
                 self.allocator.free(self.replay_buffer.items[self.buffer_index].state);
@@ -736,8 +736,8 @@ test "QRDQN: large state-action spaces" {
     var agent = try QRDQN(f64).init(testing.allocator, cfg);
     defer agent.deinit();
 
-    const state = [_]f64{0.0} ** 20;
-    const next_state = [_]f64{1.0} ** 20;
+    const state: [20]f64 = @splat(0.0);
+    const next_state: [20]f64 = @splat(1.0);
 
     try agent.storeExperience(&state, 2, 0.5, &next_state, false);
     try expectEqual(@as(usize, 1), agent.replay_buffer.items.len);

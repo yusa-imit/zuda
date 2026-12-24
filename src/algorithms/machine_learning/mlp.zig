@@ -63,8 +63,8 @@ pub fn MLP(comptime T: type) type {
             epochs: usize = 100,
             learning_rate: T = 0.01,
             batch_size: usize = 32,
-            /// Optional writer for training progress output (e.g., pass stderr.writer() to see epoch logs)
-            log_writer: ?std.io.AnyWriter = null,
+            /// Optional writer for training progress output (e.g., pass `&stderr_writer.interface` to see epoch logs)
+            log_writer: ?*std.Io.Writer = null,
             seed: ?u64 = null,
         };
 

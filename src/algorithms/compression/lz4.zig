@@ -356,7 +356,7 @@ test "LZ4: simple repetition" {
 test "LZ4: long repetition" {
     const allocator = testing.allocator;
 
-    const input = "a" ** 100;
+    const input = &@as([100:0]u8, @splat('a'));
     const compressed = try encode(allocator, input);
     defer allocator.free(compressed);
 
@@ -372,7 +372,7 @@ test "LZ4: long repetition" {
 test "LZ4: pattern repetition" {
     const allocator = testing.allocator;
 
-    const input = "abcabc" ** 10;
+    const input = @as(*const [10 * 6]u8, @ptrCast(&@as([10][6]u8, @splat("abcabc".*))));
     const compressed = try encode(allocator, input);
     defer allocator.free(compressed);
 
@@ -411,7 +411,7 @@ test "LZ4: binary data" {
 test "LZ4: custom config (small hash table)" {
     const allocator = testing.allocator;
 
-    const input = "test" ** 20;
+    const input = @as(*const [20 * 4]u8, @ptrCast(&@as([20][4]u8, @splat("test".*))));
     const config = Config{
         .hash_table_size = 256,
         .max_search = 64,
@@ -511,9 +511,9 @@ test "LZ4: stress test with varying patterns" {
 
     // Mix of literals and repetitions
     try input_list.appendSlice(allocator, "unique");
-    try input_list.appendSlice(allocator, "repeat" ** 10);
+    try input_list.appendSlice(allocator, @as(*const [10 * 6]u8, @ptrCast(&@as([10][6]u8, @splat("repeat".*)))));
     try input_list.appendSlice(allocator, "unique2");
-    try input_list.appendSlice(allocator, "repeat" ** 10);
+    try input_list.appendSlice(allocator, @as(*const [10 * 6]u8, @ptrCast(&@as([10][6]u8, @splat("repeat".*)))));
 
     const input = input_list.items;
     const compressed = try encode(allocator, input);

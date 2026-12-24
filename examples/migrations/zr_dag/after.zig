@@ -19,7 +19,7 @@ pub fn main() !void {
 
     std.debug.print("=== AFTER: zuda Graph Algorithms via Compatibility Wrapper ===\n", .{});
 
-    var dag = try DAG.init(allocator);
+    var dag = DAG.init(allocator);
     defer dag.deinit();
 
     // Build task dependency graph (same API!)
@@ -33,20 +33,16 @@ pub fn main() !void {
     try dag.addEdge("build", "deploy");
 
     // Check for cycles (same API!)
-    const has_cycle = try dag.hasCycle();
-    std.debug.print("Graph has cycle: {}\n", .{has_cycle});
+    const cycle = try dag.detectCycle();
+    defer if (cycle) |path| allocator.free(path);
+    std.debug.print("Graph has cycle: {}\n", .{cycle != null});
 
     // Topological sort (same API!)
     const sorted = try dag.topologicalSort();
-    defer {
-        for (sorted.items) |task| {
-            allocator.free(task);
-        }
-        sorted.deinit();
-    }
+    defer allocator.free(sorted);
 
     std.debug.print("Execution order: ", .{});
-    for (sorted.items, 0..) |task, i| {
+    for (sorted, 0..) |task, i| {
         if (i > 0) std.debug.print(" → ", .{});
         std.debug.print("{s}", .{task});
     }

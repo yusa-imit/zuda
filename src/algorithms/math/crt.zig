@@ -107,7 +107,7 @@ fn modularInverse(comptime T: type, a: T, n: T) !T {
     const info = @typeInfo(T);
 
     // For unsigned types, we need to convert to signed for extended GCD
-    const SignedT = std.meta.Int(.signed, info.int.bits);
+    const SignedT = @Int(.signed, info.int.bits);
     const a_signed: SignedT = @intCast(a);
     const n_signed: SignedT = @intCast(n);
 

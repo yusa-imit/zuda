@@ -58,7 +58,7 @@ pub fn BTree(
         const Node = struct {
             keys: [MaxKeys]K = undefined,
             values: [MaxKeys]V = undefined,
-            children: [order]?*Node = [_]?*Node{null} ** order,
+            children: [order]?*Node = @splat(null),
             num_keys: usize = 0,
             is_leaf: bool = true,
 

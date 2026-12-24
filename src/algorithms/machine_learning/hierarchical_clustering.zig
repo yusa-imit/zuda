@@ -40,12 +40,12 @@
 /// **Example**:
 /// ```zig
 /// const data = [_]f64{ 1.0, 1.5, 5.0, 5.5, 9.0 };
-/// const points = try std.ArrayList([]const f64).init(allocator);
-/// defer points.deinit();
+/// var points: std.ArrayList([]const f64) = .empty;
+/// defer points.deinit(allocator);
 /// for (data) |val| {
 ///     const point = try allocator.alloc(f64, 1);
 ///     point[0] = val;
-///     try points.append(point);
+///     try points.append(allocator, point);
 /// }
 ///
 /// const config = HierarchicalClusteringConfig(f64){
@@ -61,7 +61,6 @@
 /// defer allocator.free(labels);
 /// // labels might be: [0, 0, 1, 1, 2] (3 clusters)
 /// ```
-
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 
@@ -357,12 +356,12 @@ pub fn HierarchicalClustering(comptime T: type) type {
             self.labels = try self.allocator.alloc(usize, n);
 
             // Find active clusters (cluster representatives)
-            var representatives = std.ArrayList(usize).init(self.allocator);
-            defer representatives.deinit();
+            var representatives: std.ArrayList(usize) = .empty;
+            defer representatives.deinit(self.allocator);
 
             for (active, 0..) |is_active, i| {
                 if (is_active) {
-                    try representatives.append(i);
+                    try representatives.append(self.allocator, i);
                 }
             }
 
@@ -393,7 +392,7 @@ pub fn HierarchicalClustering(comptime T: type) type {
 
                 for (temp_active, 0..) |is_active, i| {
                     if (is_active) {
-                        try representatives.append(i);
+                        try representatives.append(self.allocator, i);
                     }
                 }
             }
@@ -415,7 +414,7 @@ pub fn HierarchicalClustering(comptime T: type) type {
                     if (found) break;
 
                     // Find merge that absorbed this cluster
-                    for (self.merges.?[0 .. self.merges.?.len]) |merge| {
+                    for (self.merges.?[0..self.merges.?.len]) |merge| {
                         if (merge.cluster2 == cluster_id) {
                             cluster_id = merge.cluster1;
                             break;
@@ -467,17 +466,17 @@ test "hierarchical clustering: basic 1D clustering" {
     const allocator = testing.allocator;
 
     // Create 3 well-separated groups: [1, 1.5], [5, 5.5], [9]
-    var points = std.ArrayList([]f64).init(allocator);
+    var points: std.ArrayList([]f64) = .empty;
     defer {
         for (points.items) |point| allocator.free(point);
-        points.deinit();
+        points.deinit(allocator);
     }
 
     const values = [_]f64{ 1.0, 1.5, 5.0, 5.5, 9.0 };
     for (values) |val| {
         const point = try allocator.alloc(f64, 1);
         point[0] = val;
-        try points.append(point);
+        try points.append(allocator, point);
     }
 
     const config = HierarchicalClusteringConfig(f64){
@@ -515,10 +514,10 @@ test "hierarchical clustering: basic 1D clustering" {
 test "hierarchical clustering: 2D data" {
     const allocator = testing.allocator;
 
-    var points = std.ArrayList([]f64).init(allocator);
+    var points: std.ArrayList([]f64) = .empty;
     defer {
         for (points.items) |point| allocator.free(point);
-        points.deinit();
+        points.deinit(allocator);
     }
 
     // Create 2 clusters: [(0,0), (1,1)] and [(10,10), (11,11)]
@@ -533,7 +532,7 @@ test "hierarchical clustering: 2D data" {
         const point = try allocator.alloc(f64, 2);
         point[0] = coord[0];
         point[1] = coord[1];
-        try points.append(point);
+        try points.append(allocator, point);
     }
 
     const config = HierarchicalClusteringConfig(f64){
@@ -570,17 +569,17 @@ test "hierarchical clustering: 2D data" {
 test "hierarchical clustering: single linkage" {
     const allocator = testing.allocator;
 
-    var points = std.ArrayList([]f64).init(allocator);
+    var points: std.ArrayList([]f64) = .empty;
     defer {
         for (points.items) |point| allocator.free(point);
-        points.deinit();
+        points.deinit(allocator);
     }
 
     const values = [_]f64{ 0.0, 1.0, 5.0, 6.0 };
     for (values) |val| {
         const point = try allocator.alloc(f64, 1);
         point[0] = val;
-        try points.append(point);
+        try points.append(allocator, point);
     }
 
     const config = HierarchicalClusteringConfig(f64){
@@ -607,17 +606,17 @@ test "hierarchical clustering: single linkage" {
 test "hierarchical clustering: ward linkage" {
     const allocator = testing.allocator;
 
-    var points = std.ArrayList([]f64).init(allocator);
+    var points: std.ArrayList([]f64) = .empty;
     defer {
         for (points.items) |point| allocator.free(point);
-        points.deinit();
+        points.deinit(allocator);
     }
 
     const values = [_]f64{ 0.0, 1.0, 5.0, 6.0 };
     for (values) |val| {
         const point = try allocator.alloc(f64, 1);
         point[0] = val;
-        try points.append(point);
+        try points.append(allocator, point);
     }
 
     const config = HierarchicalClusteringConfig(f64){
@@ -644,17 +643,17 @@ test "hierarchical clustering: ward linkage" {
 test "hierarchical clustering: dendrogram" {
     const allocator = testing.allocator;
 
-    var points = std.ArrayList([]f64).init(allocator);
+    var points: std.ArrayList([]f64) = .empty;
     defer {
         for (points.items) |point| allocator.free(point);
-        points.deinit();
+        points.deinit(allocator);
     }
 
     const values = [_]f64{ 0.0, 1.0, 5.0 };
     for (values) |val| {
         const point = try allocator.alloc(f64, 1);
         point[0] = val;
-        try points.append(point);
+        try points.append(allocator, point);
     }
 
     const config = HierarchicalClusteringConfig(f64){
@@ -680,15 +679,15 @@ test "hierarchical clustering: dendrogram" {
 test "hierarchical clustering: single point" {
     const allocator = testing.allocator;
 
-    var points = std.ArrayList([]f64).init(allocator);
+    var points: std.ArrayList([]f64) = .empty;
     defer {
         for (points.items) |point| allocator.free(point);
-        points.deinit();
+        points.deinit(allocator);
     }
 
     const point = try allocator.alloc(f64, 1);
     point[0] = 5.0;
-    try points.append(point);
+    try points.append(allocator, point);
 
     const config = HierarchicalClusteringConfig(f64){
         .n_clusters = 1,
@@ -709,17 +708,17 @@ test "hierarchical clustering: single point" {
 test "hierarchical clustering: all points same" {
     const allocator = testing.allocator;
 
-    var points = std.ArrayList([]f64).init(allocator);
+    var points: std.ArrayList([]f64) = .empty;
     defer {
         for (points.items) |point| allocator.free(point);
-        points.deinit();
+        points.deinit(allocator);
     }
 
     for (0..5) |_| {
         const point = try allocator.alloc(f64, 2);
         point[0] = 1.0;
         point[1] = 2.0;
-        try points.append(point);
+        try points.append(allocator, point);
     }
 
     const config = HierarchicalClusteringConfig(f64){
@@ -741,8 +740,8 @@ test "hierarchical clustering: all points same" {
 test "hierarchical clustering: empty dataset error" {
     const allocator = testing.allocator;
 
-    var points = std.ArrayList([]f64).init(allocator);
-    defer points.deinit();
+    var points: std.ArrayList([]f64) = .empty;
+    defer points.deinit(allocator);
 
     const config = HierarchicalClusteringConfig(f64){ .n_clusters = 1 };
 
@@ -755,22 +754,22 @@ test "hierarchical clustering: empty dataset error" {
 test "hierarchical clustering: dimension mismatch" {
     const allocator = testing.allocator;
 
-    var points = std.ArrayList([]f64).init(allocator);
+    var points: std.ArrayList([]f64) = .empty;
     defer {
         for (points.items) |point| allocator.free(point);
-        points.deinit();
+        points.deinit(allocator);
     }
 
     const point1 = try allocator.alloc(f64, 2);
     point1[0] = 1.0;
     point1[1] = 2.0;
-    try points.append(point1);
+    try points.append(allocator, point1);
 
     const point2 = try allocator.alloc(f64, 3); // Wrong dimension
     point2[0] = 3.0;
     point2[1] = 4.0;
     point2[2] = 5.0;
-    try points.append(point2);
+    try points.append(allocator, point2);
 
     const config = HierarchicalClusteringConfig(f64){ .n_clusters = 2 };
 
@@ -783,17 +782,17 @@ test "hierarchical clustering: dimension mismatch" {
 test "hierarchical clustering: f32 support" {
     const allocator = testing.allocator;
 
-    var points = std.ArrayList([]f32).init(allocator);
+    var points: std.ArrayList([]f32) = .empty;
     defer {
         for (points.items) |point| allocator.free(point);
-        points.deinit();
+        points.deinit(allocator);
     }
 
     const values = [_]f32{ 1.0, 1.5, 5.0, 5.5 };
     for (values) |val| {
         const point = try allocator.alloc(f32, 1);
         point[0] = val;
-        try points.append(point);
+        try points.append(allocator, point);
     }
 
     const config = HierarchicalClusteringConfig(f32){
@@ -823,10 +822,10 @@ test "hierarchical clustering: f32 support" {
 test "hierarchical clustering: large dataset stress test" {
     const allocator = testing.allocator;
 
-    var points = std.ArrayList([]f64).init(allocator);
+    var points: std.ArrayList([]f64) = .empty;
     defer {
         for (points.items) |point| allocator.free(point);
-        points.deinit();
+        points.deinit(allocator);
     }
 
     // Create 50 points in 3 clear groups
@@ -838,7 +837,7 @@ test "hierarchical clustering: large dataset stress test" {
         const point = try allocator.alloc(f64, 2);
         point[0] = random.float(f64) * 2.0;
         point[1] = random.float(f64) * 2.0;
-        try points.append(point);
+        try points.append(allocator, point);
     }
 
     // Group 2: around (10, 10)
@@ -846,7 +845,7 @@ test "hierarchical clustering: large dataset stress test" {
         const point = try allocator.alloc(f64, 2);
         point[0] = 10.0 + random.float(f64) * 2.0;
         point[1] = 10.0 + random.float(f64) * 2.0;
-        try points.append(point);
+        try points.append(allocator, point);
     }
 
     // Group 3: around (20, 0)
@@ -854,7 +853,7 @@ test "hierarchical clustering: large dataset stress test" {
         const point = try allocator.alloc(f64, 2);
         point[0] = 20.0 + random.float(f64) * 2.0;
         point[1] = random.float(f64) * 2.0;
-        try points.append(point);
+        try points.append(allocator, point);
     }
 
     const config = HierarchicalClusteringConfig(f64){
@@ -906,17 +905,17 @@ test "hierarchical clustering: dendrogram without fit" {
 test "hierarchical clustering: memory safety" {
     const allocator = testing.allocator;
 
-    var points = std.ArrayList([]f64).init(allocator);
+    var points: std.ArrayList([]f64) = .empty;
     defer {
         for (points.items) |point| allocator.free(point);
-        points.deinit();
+        points.deinit(allocator);
     }
 
     for (0..10) |i| {
         const point = try allocator.alloc(f64, 2);
         point[0] = @floatFromInt(i);
         point[1] = @floatFromInt(i * 2);
-        try points.append(point);
+        try points.append(allocator, point);
     }
 
     const config = HierarchicalClusteringConfig(f64){ .n_clusters = 3 };

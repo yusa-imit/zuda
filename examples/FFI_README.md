@@ -7,7 +7,7 @@ This directory contains examples of using zuda from other programming languages 
 To use zuda from other languages, you must first build it as a shared library:
 
 ```bash
-zig build -Dshared=true -Doptimize=ReleaseFast
+zig build -Dshared=true -Doptimize=fast
 ```
 
 This will produce:
@@ -155,7 +155,7 @@ For Python/Node.js wrappers, steps 4-5 are handled automatically (Python via `__
 
 - The C API uses opaque byte-level key/value storage for maximum flexibility
 - For optimal performance in native Zig code, use the Zig API directly (comptime generics)
-- The shared library is compiled with `-Doptimize=ReleaseFast` for production use
+- The shared library is compiled with `-Doptimize=fast` for production use
 
 ## Extending the Bindings
 

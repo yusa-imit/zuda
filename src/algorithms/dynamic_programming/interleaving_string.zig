@@ -405,9 +405,9 @@ test "interleaving string - optimized vs standard consistency" {
 }
 
 test "interleaving string - large input" {
-    const s1 = "a" ** 50;
-    const s2 = "b" ** 50;
-    const s3 = "ab" ** 50;
+    const s1 = &@as([50:0]u8, @splat('a'));
+    const s2 = &@as([50:0]u8, @splat('b'));
+    const s3 = @as(*const [50 * 2]u8, @ptrCast(&@as([50][2]u8, @splat("ab".*))));
 
     try testing.expect(isInterleave(s1, s2, s3));
     try testing.expect(isInterleaveOptimized(s1, s2, s3));

@@ -37,7 +37,7 @@ pub fn CuckooFilter(
             count: u8,
 
             fn init() Bucket {
-                return .{ .fingerprints = [_]u32{0} ** BUCKET_SIZE, .count = 0 };
+                return .{ .fingerprints = @splat(0), .count = 0 };
             }
 
             fn insert(self: *Bucket, fp: u32) bool {
@@ -81,9 +81,16 @@ pub fn CuckooFilter(
         buckets: []Bucket,
         num_items: usize,
         ctx: Context,
+        prng: std.Random.DefaultPrng,
+
+        /// `seed` drives the choice of the fingerprint to evict (ADR 0001 D1): the same seed and
+        /// the same operations always build the same filter.
+        pub const Options = struct {
+            seed: u64,
+        };
 
         /// Time: O(n) | Space: O(n*b*f) where n=buckets, b=bucket_size, f=fingerprint_bits
-        pub fn init(allocator: std.mem.Allocator, num_buckets: usize, ctx: Context) !Self {
+        pub fn init(allocator: std.mem.Allocator, num_buckets: usize, ctx: Context, options: Options) !Self {
             if (num_buckets == 0) return error.InvalidBucketCount;
 
             const buckets = try allocator.alloc(Bucket, num_buckets);
@@ -96,6 +103,7 @@ pub fn CuckooFilter(
                 .buckets = buckets,
                 .num_items = 0,
                 .ctx = ctx,
+                .prng = std.Random.DefaultPrng.init(options.seed),
             };
         }
 
@@ -146,9 +154,10 @@ pub fn CuckooFilter(
             var current_fp = fp;
             var current_index = i;
 
+            const random = self.prng.random();
             for (0..MAX_KICKS) |_| {
                 // Pick random entry from bucket to evict
-                const victim_idx = @as(usize, @intCast(std.crypto.random.intRangeAtMost(u8, 0, BUCKET_SIZE - 1)));
+                const victim_idx = random.uintLessThan(usize, BUCKET_SIZE);
                 const victim_fp = self.buckets[current_index].fingerprints[victim_idx];
 
                 // Replace victim with current fingerprint
@@ -305,7 +314,7 @@ pub fn defaultFingerprintSlice(comptime T: type) fn (void, []const T) u32 {
 // Tests
 test "CuckooFilter - basic operations" {
     const Filter = CuckooFilter(u32, void, defaultHashInt(u32), defaultFingerprintInt(u32));
-    var filter = try Filter.init(testing.allocator, 100, {});
+    var filter = try Filter.init(testing.allocator, 100, {}, .{ .seed = 1 });
     defer filter.deinit();
 
     // Empty filter
@@ -331,7 +340,7 @@ test "CuckooFilter - basic operations" {
 
 test "CuckooFilter - deletion" {
     const Filter = CuckooFilter(u32, void, defaultHashInt(u32), defaultFingerprintInt(u32));
-    var filter = try Filter.init(testing.allocator, 100, {});
+    var filter = try Filter.init(testing.allocator, 100, {}, .{ .seed = 1 });
     defer filter.deinit();
 
     // Add and remove
@@ -350,7 +359,7 @@ test "CuckooFilter - deletion" {
 
 test "CuckooFilter - duplicates" {
     const Filter = CuckooFilter(u32, void, defaultHashInt(u32), defaultFingerprintInt(u32));
-    var filter = try Filter.init(testing.allocator, 100, {});
+    var filter = try Filter.init(testing.allocator, 100, {}, .{ .seed = 1 });
     defer filter.deinit();
 
     // Add same item multiple times
@@ -375,7 +384,7 @@ test "CuckooFilter - duplicates" {
 
 test "CuckooFilter - clear" {
     const Filter = CuckooFilter(u32, void, defaultHashInt(u32), defaultFingerprintInt(u32));
-    var filter = try Filter.init(testing.allocator, 100, {});
+    var filter = try Filter.init(testing.allocator, 100, {}, .{ .seed = 1 });
     defer filter.deinit();
 
     try filter.add(1);
@@ -391,7 +400,7 @@ test "CuckooFilter - clear" {
 
 test "CuckooFilter - string keys" {
     const Filter = CuckooFilter([]const u8, void, defaultHashSlice(u8), defaultFingerprintSlice(u8));
-    var filter = try Filter.init(testing.allocator, 1000, {});
+    var filter = try Filter.init(testing.allocator, 1000, {}, .{ .seed = 1 });
     defer filter.deinit();
 
     try filter.add("hello");
@@ -409,7 +418,7 @@ test "CuckooFilter - string keys" {
 
 test "CuckooFilter - load factor" {
     const Filter = CuckooFilter(u32, void, defaultHashInt(u32), defaultFingerprintInt(u32));
-    var filter = try Filter.init(testing.allocator, 100, {}); // 100 buckets * 4 entries = 400 capacity
+    var filter = try Filter.init(testing.allocator, 100, {}, .{ .seed = 1 }); // 100 buckets * 4 entries = 400 capacity
     defer filter.deinit();
 
     // Add 200 items (50% load)
@@ -423,7 +432,7 @@ test "CuckooFilter - load factor" {
 
 test "CuckooFilter - high load stress" {
     const Filter = CuckooFilter(u32, void, defaultHashInt(u32), defaultFingerprintInt(u32));
-    var filter = try Filter.init(testing.allocator, 100, {}); // 400 capacity
+    var filter = try Filter.init(testing.allocator, 100, {}, .{ .seed = 1 }); // 400 capacity
     defer filter.deinit();
 
     // Fill to ~90% capacity (360 items)
@@ -444,7 +453,7 @@ test "CuckooFilter - high load stress" {
 
 test "CuckooFilter - false positive rate" {
     const Filter = CuckooFilter(u32, void, defaultHashInt(u32), defaultFingerprintInt(u32));
-    var filter = try Filter.init(testing.allocator, 1000, {});
+    var filter = try Filter.init(testing.allocator, 1000, {}, .{ .seed = 1 });
     defer filter.deinit();
 
     // Add 1000 items
@@ -470,10 +479,10 @@ test "CuckooFilter - edge cases" {
     const Filter = CuckooFilter(u32, void, defaultHashInt(u32), defaultFingerprintInt(u32));
 
     // Invalid bucket count
-    try testing.expectError(error.InvalidBucketCount, Filter.init(testing.allocator, 0, {}));
+    try testing.expectError(error.InvalidBucketCount, Filter.init(testing.allocator, 0, {}, .{ .seed = 1 }));
 
     // Minimal filter
-    var filter = try Filter.init(testing.allocator, 1, {});
+    var filter = try Filter.init(testing.allocator, 1, {}, .{ .seed = 1 });
     defer filter.deinit();
 
     try filter.add(1);
@@ -484,7 +493,7 @@ test "CuckooFilter - edge cases" {
 
 test "CuckooFilter - capacity enforcement at maximum" {
     const Filter = CuckooFilter(u32, void, defaultHashInt(u32), defaultFingerprintInt(u32));
-    var filter = try Filter.init(testing.allocator, 10, {}); // 10 buckets * 4 = 40 capacity
+    var filter = try Filter.init(testing.allocator, 10, {}, .{ .seed = 1 }); // 10 buckets * 4 = 40 capacity
     defer filter.deinit();
 
     // Try to fill to capacity: add up to 50 items (will hit FilterFull)
@@ -514,7 +523,7 @@ test "CuckooFilter - capacity enforcement at maximum" {
 
 test "CuckooFilter - capacity overflow behavior" {
     const Filter = CuckooFilter(u32, void, defaultHashInt(u32), defaultFingerprintInt(u32));
-    var filter = try Filter.init(testing.allocator, 5, {}); // 5 buckets * 4 = 20 capacity, small to trigger full
+    var filter = try Filter.init(testing.allocator, 5, {}, .{ .seed = 1 }); // 5 buckets * 4 = 20 capacity, small to trigger full
     defer filter.deinit();
 
     // Fill filter until full
@@ -542,7 +551,7 @@ test "CuckooFilter - capacity overflow behavior" {
 
 test "CuckooFilter - delete non-existent items is idempotent" {
     const Filter = CuckooFilter(u32, void, defaultHashInt(u32), defaultFingerprintInt(u32));
-    var filter = try Filter.init(testing.allocator, 100, {});
+    var filter = try Filter.init(testing.allocator, 100, {}, .{ .seed = 1 });
     defer filter.deinit();
 
     // Delete from empty filter
@@ -586,7 +595,7 @@ test "CuckooFilter - fingerprint collision handling with similar hashes" {
     }.fingerprint;
 
     const Filter = CuckooFilter(u32, TestContext, testHash, testFingerprint);
-    var filter = try Filter.init(testing.allocator, 100, TestContext{});
+    var filter = try Filter.init(testing.allocator, 100, TestContext{}, .{ .seed = 1 });
     defer filter.deinit();
 
     // Add multiple items with same fingerprint (0-15 all map to fp=1)
@@ -620,7 +629,7 @@ test "CuckooFilter - fingerprint collision handling with similar hashes" {
 
 test "CuckooFilter - repeated insertions with counting" {
     const Filter = CuckooFilter(u32, void, defaultHashInt(u32), defaultFingerprintInt(u32));
-    var filter = try Filter.init(testing.allocator, 100, {});
+    var filter = try Filter.init(testing.allocator, 100, {}, .{ .seed = 1 });
     defer filter.deinit();
 
     // Insert same item multiple times (each counts as separate entry)
@@ -662,7 +671,7 @@ test "CuckooFilter - repeated insertions with counting" {
 
 test "CuckooFilter - duplicate keys with mixed operations" {
     const Filter = CuckooFilter(u32, void, defaultHashInt(u32), defaultFingerprintInt(u32));
-    var filter = try Filter.init(testing.allocator, 100, {});
+    var filter = try Filter.init(testing.allocator, 100, {}, .{ .seed = 1 });
     defer filter.deinit();
 
     // Add multiple different items with some duplicates

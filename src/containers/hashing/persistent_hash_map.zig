@@ -157,7 +157,7 @@ pub fn PersistentHashMap(
         /// Time: O(log₃₂ n) | Space: O(log₃₂ n) path copy
         pub fn set(self: *const Self, key: K, value: V) !Self {
             const hash = hashFn(self.context, key);
-            const result = if (self.root) |root|
+            const result: SetResult = if (self.root) |root|
                 try self.setInNode(root, hash, 0, key, value)
             else
                 .{ .node = try self.createLeaf(key, value), .inserted = true };

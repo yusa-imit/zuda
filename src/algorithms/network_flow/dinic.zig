@@ -45,13 +45,15 @@ pub fn maxFlow(comptime T: type, allocator: Allocator, capacity: []const []const
 
     var total_flow: T = 0;
 
+    const unlimited: T = if (@typeInfo(T) == .int) std.math.maxInt(T) else std.math.inf(T);
+
     // Repeat while level graph can be constructed
     while (try buildLevelGraph(T, allocator, residual, source, sink, level)) {
         @memset(iter, 0);
 
         // Find blocking flow
         while (true) {
-            const flow = try sendFlow(T, residual, source, sink, level, iter, std.math.maxInt(T));
+            const flow = try sendFlow(T, residual, source, sink, level, iter, unlimited);
             if (flow == 0) break;
             total_flow += flow;
         }
@@ -65,9 +67,9 @@ fn buildLevelGraph(comptime T: type, allocator: Allocator, residual: [][]T, sour
     for (level) |*l| l.* = null;
     level[source] = 0;
 
-    var queue = std.ArrayList(usize).init(allocator);
-    defer queue.deinit();
-    try queue.append(source);
+    var queue: std.ArrayList(usize) = .empty;
+    defer queue.deinit(allocator);
+    try queue.append(allocator, source);
 
     var read_idx: usize = 0;
     while (read_idx < queue.items.len) : (read_idx += 1) {
@@ -76,7 +78,7 @@ fn buildLevelGraph(comptime T: type, allocator: Allocator, residual: [][]T, sour
         for (residual[u], 0..) |cap, v| {
             if (level[v] == null and cap > 0) {
                 level[v] = level[u].? + 1;
-                try queue.append(v);
+                try queue.append(allocator, v);
             }
         }
     }

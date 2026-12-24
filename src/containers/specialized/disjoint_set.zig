@@ -42,7 +42,7 @@ pub fn DisjointSet(comptime T: type) type {
         pub fn init(allocator: Allocator) Self {
             return .{
                 .allocator = allocator,
-                .nodes = .{},
+                .nodes = .empty,
                 .map = std.AutoHashMap(T, usize).init(allocator),
             };
         }

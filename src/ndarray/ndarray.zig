@@ -1328,7 +1328,7 @@ pub fn NDArray(comptime T: type, comptime ndim: usize) type {
             }
 
             // Track seen values to detect duplicates
-            var seen: [ndim]bool = [_]bool{false} ** ndim;
+            var seen: [ndim]bool = @splat(false);
 
             // Validate each axis value
             for (axes) |axis| {
@@ -1613,8 +1613,8 @@ pub fn NDArray(comptime T: type, comptime ndim: usize) type {
                 result_data[0] = accumulator;
 
                 return Self{
-                    .shape = [_]usize{1} ** ndim,
-                    .strides = [_]usize{1} ** ndim,
+                    .shape = @splat(1),
+                    .strides = @splat(1),
                     .data = result_data,
                     .allocator = self.allocator,
                     .layout = self.layout,
@@ -2741,7 +2741,7 @@ pub fn NDArray(comptime T: type, comptime ndim: usize) type {
 
             // Write type tag (1 byte)
             const type_tag = TypeTag.fromType(T);
-            try file.writeStreamingAll(io, &[_]u8{@intFromEnum(type_tag)});
+            try file.writeStreamingAll(io, &[_]u8{@backingInt(type_tag)});
 
             // Write layout (1 byte) - 0=row_major, 1=column_major
             try file.writeStreamingAll(io, &[_]u8{if (self.layout == .row_major) 0 else 1});
@@ -2811,7 +2811,7 @@ pub fn NDArray(comptime T: type, comptime ndim: usize) type {
             // Read and validate type tag (1 byte)
             var type_tag_byte: [1]u8 = undefined;
             try read_exact(&file_reader, &type_tag_byte);
-            const file_type_tag: TypeTag = @enumFromInt(type_tag_byte[0]);
+            const file_type_tag: TypeTag = @fromBackingInt(@intCast(type_tag_byte[0]));
             const expected_type_tag = TypeTag.fromType(T);
             if (file_type_tag != expected_type_tag) {
                 return error.TypeMismatch;
@@ -18591,7 +18591,7 @@ test "ndarray: tile() column-major layout" {
 test "ndarray: tile() large array" {
     const allocator = testing.allocator;
 
-    var arr = try NDArray(f64, 2).fromSlice(allocator, &[_]usize{ 10, 10 }, &([_]f64{1.0} ** 100), .row_major);
+    var arr = try NDArray(f64, 2).fromSlice(allocator, &[_]usize{ 10, 10 }, &@as([100]f64, @splat(1.0)), .row_major);
     defer arr.deinit();
 
     var tiled = try arr.tile(allocator, &[_]usize{ 2, 3 });

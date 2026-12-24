@@ -681,7 +681,7 @@ test "LFUCache: memory leak check" {
     try testing.expectEqual(@as(usize, 10), cache.count());
 
     // Verify items are still retrievable
-    if (cache.get(99)) |val| {
+    if (try cache.get(99)) |val| {
         try testing.expectEqual(@as(i32, 99 * 2), val);
     }
 
@@ -699,21 +699,21 @@ test "LFUCache: capacity 1 serial replacement" {
     // Insert first entry
     _ = try cache.put(1, 100);
     try testing.expectEqual(@as(usize, 1), cache.count());
-    cache.validate();
+    try cache.validate();
 
     // Insert second entry, should evict first
     _ = try cache.put(2, 200);
     try testing.expectEqual(@as(usize, 1), cache.count());
     try testing.expectEqual(@as(?i32, null), try cache.get(1)); // Evicted
     try testing.expectEqual(@as(i32, 200), (try cache.get(2)).?);
-    cache.validate();
+    try cache.validate();
 
     // Insert third entry, should evict second
     _ = try cache.put(3, 300);
     try testing.expectEqual(@as(usize, 1), cache.count());
     try testing.expectEqual(@as(?i32, null), try cache.get(2)); // Evicted
     try testing.expectEqual(@as(i32, 300), (try cache.get(3)).?);
-    cache.validate();
+    try cache.validate();
 }
 
 test "LFUCache: get nonexistent does not create entry" {
@@ -737,7 +737,7 @@ test "LFUCache: get nonexistent does not create entry" {
     try testing.expect(cache.isEmpty());
     try testing.expect(!cache.contains(42));
 
-    cache.validate();
+    try cache.validate();
 }
 
 test "LFUCache: frequency monotonically increases" {
@@ -767,7 +767,7 @@ test "LFUCache: frequency monotonically increases" {
     try testing.expectEqual(@as(?i32, 10), old);
     try testing.expectEqual(@as(?usize, 5), cache.getFreq(1));
 
-    cache.validate();
+    try cache.validate();
 }
 
 test "LFUCache: iterator exhaustion is idempotent" {
@@ -792,9 +792,9 @@ test "LFUCache: iterator exhaustion is idempotent" {
     try testing.expectEqual(@as(usize, 2), count);
 
     // Call next() three more times on exhausted iterator — should all return null
-    try testing.expectEqual(@as(?struct { key: i32, value: i32, freq: usize }, null), it.next());
-    try testing.expectEqual(@as(?struct { key: i32, value: i32, freq: usize }, null), it.next());
-    try testing.expectEqual(@as(?struct { key: i32, value: i32, freq: usize }, null), it.next());
+    try testing.expect(it.next() == null);
+    try testing.expect(it.next() == null);
+    try testing.expect(it.next() == null);
 }
 
 test "LFUCache: init-deinit loop memory safety" {
@@ -824,7 +824,7 @@ test "LFUCache: init-deinit loop memory safety" {
         try testing.expectEqual(@as(?i32, 2), removed);
 
         // Validate and deinit
-        cache.validate();
+        try cache.validate();
         cache.deinit();
     }
 }

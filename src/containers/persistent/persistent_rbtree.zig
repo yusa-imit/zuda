@@ -461,7 +461,7 @@ pub fn PersistentRBTree(
         /// Create an in-order iterator
         /// Time: O(log n) to initialize | Space: O(log n)
         pub fn iterator(self: *const Self) !Iterator {
-            var stack = std.ArrayList(*const Node){};
+            var stack = std.ArrayList(*const Node).empty;
             errdefer stack.deinit(self.allocator);
 
             var current = self.root;
@@ -732,7 +732,7 @@ test "PersistentRBTree: validate invariants" {
         try tree.validate();
         try testing.expectEqual(@as(usize, 1), tree.count());
         // After insertion, key should exist
-        try testing.expect((try tree.get(key)) != null);
+        try testing.expect(tree.get(key) != null);
     }
 
     // After all insertions, we have 1 node (persistent means versions overlap)
@@ -760,8 +760,8 @@ test "PersistentRBTree: memory leak check" {
     try testing.expectEqual(@as(usize, 1), tree.count());
 
     // Verify some inserted values are present
-    try testing.expectEqual(@as(i32, 0), (try tree.get(0)) orelse -1);
-    try testing.expectEqual(@as(i32, 490), (try tree.get(49)) orelse -1);
+    try testing.expectEqual(@as(i32, 0), tree.get(0) orelse -1);
+    try testing.expectEqual(@as(i32, 490), tree.get(49) orelse -1);
 
     try tree.validate();
 }

@@ -24,7 +24,6 @@ const Allocator = std.mem.Allocator;
 ///
 /// Time: O(n × m) where n = len(s), m = len(p)
 /// Space: O(n × m) for full table, O(m) for space-optimized version
-
 /// Checks if string matches pattern with wildcards using full DP table
 ///
 /// Time: O(n × m)
@@ -328,7 +327,7 @@ test "wildcard matching - large strings" {
     const allocator = testing.allocator;
 
     // Long string with simple pattern
-    const s1 = "a" ** 100 ++ "b";
+    const s1 = &@as([100:0]u8, @splat('a')) ++ "b";
     const p1 = "*b";
     try testing.expect(try isMatch(allocator, s1, p1) == true);
 

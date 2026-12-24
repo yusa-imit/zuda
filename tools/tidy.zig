@@ -975,8 +975,8 @@ test "parseArgs reads --root and --baseline, defaults otherwise" {
 
 test "checkLineLength counts Unicode code points, not bytes" {
     const gpa = std.testing.allocator;
-    const long_ascii = "x" ** 101;
-    const short_unicode = "é" ** 50; // 100 bytes, 50 code points: must pass.
+    const long_ascii = &@as([101:0]u8, @splat('x'));
+    const short_unicode = @as(*const [50 * 2]u8, @ptrCast(&@as([50][2]u8, @splat("é".*)))); // 100 bytes, 50 code points: must pass.
 
     const f1 = try checkLineLength(gpa, "src/a.zig", &.{long_ascii});
     defer freeFindings(gpa, f1);

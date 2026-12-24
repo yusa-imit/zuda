@@ -50,7 +50,6 @@
 /// try ridge.fit(&X, &y, 1.0); // lambda = 1.0
 /// const prediction = ridge.predict(&[_]f64{ 5.0, 6.0 });
 /// ```
-
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 
@@ -406,11 +405,11 @@ fn gaussianElimination(comptime T: type, allocator: Allocator, A: []T, b: []cons
 
 test "RidgeRegression: basic linear fit with lambda=0" {
     const allocator = std.testing.allocator;
-    const X = [_][2]f64{
-        .{ 1.0, 2.0 },
-        .{ 2.0, 3.0 },
-        .{ 3.0, 4.0 },
-        .{ 4.0, 5.0 },
+    const X = [_][]const f64{
+        &.{ 1.0, 2.0 },
+        &.{ 2.0, 3.0 },
+        &.{ 3.0, 4.0 },
+        &.{ 4.0, 5.0 },
     };
     const y = [_]f64{ 5.0, 7.0, 9.0, 11.0 };
 
@@ -428,11 +427,11 @@ test "RidgeRegression: basic linear fit with lambda=0" {
 
 test "RidgeRegression: with regularization lambda=1.0" {
     const allocator = std.testing.allocator;
-    const X = [_][2]f64{
-        .{ 1.0, 1.0 },
-        .{ 1.0, 2.0 },
-        .{ 2.0, 2.0 },
-        .{ 2.0, 3.0 },
+    const X = [_][]const f64{
+        &.{ 1.0, 1.0 },
+        &.{ 1.0, 2.0 },
+        &.{ 2.0, 2.0 },
+        &.{ 2.0, 3.0 },
     };
     const y = [_]f64{ 1.0, 2.0, 2.0, 3.0 };
 
@@ -448,11 +447,11 @@ test "RidgeRegression: with regularization lambda=1.0" {
 
 test "RidgeRegression: perfect fit with simple data" {
     const allocator = std.testing.allocator;
-    const X = [_][1]f64{
-        .{1.0},
-        .{2.0},
-        .{3.0},
-        .{4.0},
+    const X = [_][]const f64{
+        &.{1.0},
+        &.{2.0},
+        &.{3.0},
+        &.{4.0},
     };
     const y = [_]f64{ 2.0, 4.0, 6.0, 8.0 }; // y = 2x
 
@@ -467,11 +466,11 @@ test "RidgeRegression: perfect fit with simple data" {
 
 test "RidgeRegression: R² score" {
     const allocator = std.testing.allocator;
-    const X = [_][1]f64{
-        .{1.0},
-        .{2.0},
-        .{3.0},
-        .{4.0},
+    const X = [_][]const f64{
+        &.{1.0},
+        &.{2.0},
+        &.{3.0},
+        &.{4.0},
     };
     const y = [_]f64{ 2.1, 4.0, 5.9, 8.0 };
 
@@ -486,11 +485,11 @@ test "RidgeRegression: R² score" {
 
 test "RidgeRegression: MSE score" {
     const allocator = std.testing.allocator;
-    const X = [_][1]f64{
-        .{1.0},
-        .{2.0},
-        .{3.0},
-        .{4.0},
+    const X = [_][]const f64{
+        &.{1.0},
+        &.{2.0},
+        &.{3.0},
+        &.{4.0},
     };
     const y = [_]f64{ 2.0, 4.0, 6.0, 8.0 };
 
@@ -505,11 +504,11 @@ test "RidgeRegression: MSE score" {
 
 test "RidgeRegression: batch prediction" {
     const allocator = std.testing.allocator;
-    const X = [_][2]f64{
-        .{ 1.0, 2.0 },
-        .{ 2.0, 3.0 },
-        .{ 3.0, 4.0 },
-        .{ 4.0, 5.0 },
+    const X = [_][]const f64{
+        &.{ 1.0, 2.0 },
+        &.{ 2.0, 3.0 },
+        &.{ 3.0, 4.0 },
+        &.{ 4.0, 5.0 },
     };
     const y = [_]f64{ 5.0, 7.0, 9.0, 11.0 };
 
@@ -518,7 +517,7 @@ test "RidgeRegression: batch prediction" {
 
     try ridge.fit(&X, &y, 0.5);
 
-    var predictions = [_]f64{0} ** 4;
+    var predictions: [4]f64 = @splat(0);
     try ridge.predictBatch(&X, &predictions);
 
     for (predictions, y) |pred, actual| {
@@ -537,9 +536,9 @@ test "RidgeRegression: error on untrained model" {
 
 test "RidgeRegression: error on dimension mismatch" {
     const allocator = std.testing.allocator;
-    const X = [_][2]f64{
-        .{ 1.0, 2.0 },
-        .{ 2.0, 3.0 },
+    const X = [_][]const f64{
+        &.{ 1.0, 2.0 },
+        &.{ 2.0, 3.0 },
     };
     const y = [_]f64{ 5.0, 7.0 };
 
@@ -554,9 +553,9 @@ test "RidgeRegression: error on dimension mismatch" {
 
 test "RidgeRegression: error on mismatched X and y" {
     const allocator = std.testing.allocator;
-    const X = [_][2]f64{
-        .{ 1.0, 2.0 },
-        .{ 2.0, 3.0 },
+    const X = [_][]const f64{
+        &.{ 1.0, 2.0 },
+        &.{ 2.0, 3.0 },
     };
     const y = [_]f64{5.0}; // Wrong length
 
@@ -569,9 +568,9 @@ test "RidgeRegression: error on mismatched X and y" {
 
 test "RidgeRegression: error on negative lambda" {
     const allocator = std.testing.allocator;
-    const X = [_][2]f64{
-        .{ 1.0, 2.0 },
-        .{ 2.0, 3.0 },
+    const X = [_][]const f64{
+        &.{ 1.0, 2.0 },
+        &.{ 2.0, 3.0 },
     };
     const y = [_]f64{ 5.0, 7.0 };
 
@@ -585,11 +584,11 @@ test "RidgeRegression: error on negative lambda" {
 test "RidgeRegression: multicollinearity handling" {
     const allocator = std.testing.allocator;
     // Highly correlated features: x2 ≈ 2*x1
-    const X = [_][2]f64{
-        .{ 1.0, 2.01 },
-        .{ 2.0, 4.02 },
-        .{ 3.0, 6.01 },
-        .{ 4.0, 8.02 },
+    const X = [_][]const f64{
+        &.{ 1.0, 2.01 },
+        &.{ 2.0, 4.02 },
+        &.{ 3.0, 6.01 },
+        &.{ 4.0, 8.02 },
     };
     const y = [_]f64{ 5.0, 7.0, 9.0, 11.0 };
 
@@ -605,11 +604,11 @@ test "RidgeRegression: multicollinearity handling" {
 
 test "RidgeRegression: f32 support" {
     const allocator = std.testing.allocator;
-    const X = [_][1]f32{
-        .{1.0},
-        .{2.0},
-        .{3.0},
-        .{4.0},
+    const X = [_][]const f32{
+        &.{1.0},
+        &.{2.0},
+        &.{3.0},
+        &.{4.0},
     };
     const y = [_]f32{ 2.0, 4.0, 6.0, 8.0 };
 
@@ -624,11 +623,11 @@ test "RidgeRegression: f32 support" {
 
 test "RidgeRegression: high lambda shrinks coefficients more" {
     const allocator = std.testing.allocator;
-    const X = [_][2]f64{
-        .{ 1.0, 1.0 },
-        .{ 2.0, 2.0 },
-        .{ 3.0, 3.0 },
-        .{ 4.0, 4.0 },
+    const X = [_][]const f64{
+        &.{ 1.0, 1.0 },
+        &.{ 2.0, 2.0 },
+        &.{ 3.0, 3.0 },
+        &.{ 4.0, 4.0 },
     };
     const y = [_]f64{ 2.0, 4.0, 6.0, 8.0 };
 

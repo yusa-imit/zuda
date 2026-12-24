@@ -313,7 +313,7 @@ test "DEFLATE: simple repetition" {
 
 test "DEFLATE: long repetition" {
     const allocator = testing.allocator;
-    const input = "X" ** 100;
+    const input = &@as([100:0]u8, @splat('X'));
 
     const compressed = try encode(allocator, input);
     defer allocator.free(compressed);
@@ -329,7 +329,7 @@ test "DEFLATE: long repetition" {
 
 test "DEFLATE: pattern repetition" {
     const allocator = testing.allocator;
-    const input = "test" ** 20;
+    const input = @as(*const [20 * 4]u8, @ptrCast(&@as([20][4]u8, @splat("test".*))));
 
     const compressed = try encode(allocator, input);
     defer allocator.free(compressed);
@@ -408,7 +408,7 @@ test "DEFLATE: compression level 1 (fast)" {
 
 test "DEFLATE: compression level 6 (default)" {
     const allocator = testing.allocator;
-    const input = "The quick brown fox jumps over the lazy dog. " ** 2;
+    const input = @as(*const [2 * 45]u8, @ptrCast(&@as([2][45]u8, @splat("The quick brown fox jumps over the lazy dog. ".*))));
 
     const compressed = try encodeWithLevel(allocator, input, .default);
     defer allocator.free(compressed);
@@ -434,7 +434,7 @@ test "DEFLATE: compression level 9 (best)" {
 
 test "DEFLATE: custom config" {
     const allocator = testing.allocator;
-    const input = "test data" ** 5;
+    const input = @as(*const [5 * 9]u8, @ptrCast(&@as([5][9]u8, @splat("test data".*))));
 
     const config = Config{
         .level = .default,
@@ -656,12 +656,12 @@ test "DEFLATE: stress test - varying patterns" {
     const allocator = testing.allocator;
 
     const patterns = [_][]const u8{
-        "A" ** 50,
-        "AB" ** 25,
-        "ABC" ** 17,
+        &@as([50:0]u8, @splat('A')),
+        @as(*const [25 * 2]u8, @ptrCast(&@as([25][2]u8, @splat("AB".*)))),
+        @as(*const [17 * 3]u8, @ptrCast(&@as([17][3]u8, @splat("ABC".*)))),
         "The quick brown fox jumps over the lazy dog",
         "compress compress compress",
-        "1234567890" ** 10,
+        @as(*const [10 * 10]u8, @ptrCast(&@as([10][10]u8, @splat("1234567890".*)))),
     };
 
     for (patterns) |pattern| {

@@ -135,8 +135,8 @@ pub fn Rainbow(comptime T: type) type {
                 .target_advantage_weights = target_advantage_weights,
                 .target_value_bias = 0,
                 .target_advantage_bias = target_advantage_bias,
-                .buffer = std.ArrayList(Experience).init(allocator),
-                .priorities = std.ArrayList(T).init(allocator),
+                .buffer = .empty,
+                .priorities = .empty,
                 .buffer_idx = 0,
                 .beta = config.beta,
                 .steps = 0,
@@ -163,8 +163,8 @@ pub fn Rainbow(comptime T: type) type {
                 self.allocator.free(exp.state);
                 self.allocator.free(exp.next_state);
             }
-            self.buffer.deinit();
-            self.priorities.deinit();
+            self.buffer.deinit(self.allocator);
+            self.priorities.deinit(self.allocator);
         }
 
         /// Compute Q-values using dueling architecture: Q(s,a) = V(s) + (A(s,a) - mean(A(s)))
@@ -263,8 +263,8 @@ pub fn Rainbow(comptime T: type) type {
             };
 
             if (self.buffer.items.len < self.config.buffer_size) {
-                try self.buffer.append(exp);
-                try self.priorities.append(priority);
+                try self.buffer.append(self.allocator, exp);
+                try self.priorities.append(self.allocator, priority);
             } else {
                 // Circular buffer
                 const old_exp = self.buffer.items[self.buffer_idx];

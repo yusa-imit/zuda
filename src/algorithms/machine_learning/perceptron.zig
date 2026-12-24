@@ -76,9 +76,9 @@ pub fn Perceptron(comptime T: type) type {
         pub fn init(allocator: Allocator, learning_rate: T, max_epochs: usize, seed: u64, use_averaged: bool) Self {
             return .{
                 .allocator = allocator,
-                .weights = ArrayList(ArrayList(T)).init(allocator),
-                .biases = ArrayList(T).init(allocator),
-                .classes = ArrayList(i32).init(allocator),
+                .weights = .empty,
+                .biases = .empty,
+                .classes = .empty,
                 .n_features = 0,
                 .learning_rate = learning_rate,
                 .max_epochs = max_epochs,
@@ -92,11 +92,11 @@ pub fn Perceptron(comptime T: type) type {
         /// Time: O(k × m) | Space: O(1)
         pub fn deinit(self: *Self) void {
             for (self.weights.items) |*weight_vec| {
-                weight_vec.deinit();
+                weight_vec.deinit(self.allocator);
             }
-            self.weights.deinit();
-            self.biases.deinit();
-            self.classes.deinit();
+            self.weights.deinit(self.allocator);
+            self.biases.deinit(self.allocator);
+            self.classes.deinit(self.allocator);
         }
 
         /// Train the perceptron using online updates
@@ -122,7 +122,7 @@ pub fn Perceptron(comptime T: type) type {
             self.classes.clearRetainingCapacity();
             var class_iter = class_set.keyIterator();
             while (class_iter.next()) |class_ptr| {
-                try self.classes.append(class_ptr.*);
+                try self.classes.append(self.allocator, class_ptr.*);
             }
             std.mem.sort(i32, self.classes.items, {}, std.sort.asc(i32));
             self.n_classes = self.classes.items.len;
@@ -131,7 +131,7 @@ pub fn Perceptron(comptime T: type) type {
 
             // Initialize weights and biases (one per class for OvR)
             for (self.weights.items) |*weight_vec| {
-                weight_vec.deinit();
+                weight_vec.deinit(self.allocator);
             }
             self.weights.clearRetainingCapacity();
             self.biases.clearRetainingCapacity();
@@ -139,10 +139,10 @@ pub fn Perceptron(comptime T: type) type {
             for (0..self.n_classes) |_| {
                 var weight_vec = try ArrayList(T).initCapacity(self.allocator, self.n_features);
                 for (0..self.n_features) |_| {
-                    try weight_vec.append(0.0);
+                    try weight_vec.append(self.allocator, 0.0);
                 }
-                try self.weights.append(weight_vec);
-                try self.biases.append(0.0);
+                try self.weights.append(self.allocator, weight_vec);
+                try self.biases.append(self.allocator, 0.0);
             }
 
             // Averaged perceptron: accumulate weights
@@ -153,37 +153,37 @@ pub fn Perceptron(comptime T: type) type {
             if (self.use_averaged) {
                 avg_weights = try ArrayList(ArrayList(T)).initCapacity(self.allocator, self.n_classes);
                 avg_biases = try ArrayList(T).initCapacity(self.allocator, self.n_classes);
-                
+
                 for (0..self.n_classes) |_| {
                     var weight_vec = try ArrayList(T).initCapacity(self.allocator, self.n_features);
                     for (0..self.n_features) |_| {
-                        try weight_vec.append(0.0);
+                        try weight_vec.append(self.allocator, 0.0);
                     }
-                    try avg_weights.?.append(weight_vec);
-                    try avg_biases.?.append(0.0);
+                    try avg_weights.?.append(self.allocator, weight_vec);
+                    try avg_biases.?.append(self.allocator, 0.0);
                 }
             }
             defer {
                 if (avg_weights) |*aw| {
                     for (aw.items) |*weight_vec| {
-                        weight_vec.deinit();
+                        weight_vec.deinit(self.allocator);
                     }
-                    aw.deinit();
+                    aw.deinit(self.allocator);
                 }
                 if (avg_biases) |*ab| {
-                    ab.deinit();
+                    ab.deinit(self.allocator);
                 }
             }
 
             // Create index array for shuffling
             var indices = try ArrayList(usize).initCapacity(self.allocator, n_samples);
-            defer indices.deinit();
+            defer indices.deinit(self.allocator);
             for (0..n_samples) |i| {
-                try indices.append(i);
+                try indices.append(self.allocator, i);
             }
 
             // Training loop
-            var rng = std.rand.DefaultPrng.init(self.seed);
+            var rng = std.Random.DefaultPrng.init(self.seed);
             var random = rng.random();
 
             for (0..self.max_epochs) |epoch| {
@@ -213,7 +213,7 @@ pub fn Perceptron(comptime T: type) type {
                         // Update on misclassification
                         if (prediction != binary_label) {
                             n_errors += 1;
-                            
+
                             // Update weights: w ← w + η·y·x
                             for (x, 0..) |x_val, j| {
                                 self.weights.items[class_idx].items[j] += self.learning_rate * binary_label * x_val;
@@ -610,12 +610,12 @@ test "Perceptron: large dataset stress test" {
         for (X_list.items) |x| {
             allocator.free(x);
         }
-        X_list.deinit();
+        X_list.deinit(allocator);
     }
     var y_list = try ArrayList(i32).initCapacity(allocator, 200);
-    defer y_list.deinit();
+    defer y_list.deinit(allocator);
 
-    var rng = std.rand.DefaultPrng.init(123);
+    var rng = std.Random.DefaultPrng.init(123);
     var random = rng.random();
 
     for (0..200) |i| {
@@ -624,14 +624,14 @@ test "Perceptron: large dataset stress test" {
             // Class 0: centered at (0, 0)
             x[0] = random.float(f64) - 0.5;
             x[1] = random.float(f64) - 0.5;
-            try y_list.append(0);
+            try y_list.append(allocator, 0);
         } else {
             // Class 1: centered at (2, 2)
             x[0] = 2.0 + random.float(f64) - 0.5;
             x[1] = 2.0 + random.float(f64) - 0.5;
-            try y_list.append(1);
+            try y_list.append(allocator, 1);
         }
-        try X_list.append(x);
+        try X_list.append(allocator, x);
     }
 
     var model = Perceptron(f64).init(allocator, 0.1, 50, 42, false);

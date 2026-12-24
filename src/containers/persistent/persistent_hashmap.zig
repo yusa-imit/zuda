@@ -107,7 +107,7 @@ pub fn PersistentHashMap(comptime K: type, comptime V: type, comptime Context: t
             fn init() Branch {
                 return .{
                     .bitmap = 0,
-                    .children = [_]?*Node{null} ** FANOUT,
+                    .children = @splat(null),
                 };
             }
 

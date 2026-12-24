@@ -90,7 +90,7 @@ fn boardToString(allocator: std.mem.Allocator, board: []const i32, n: usize) ![]
 pub fn countNQueens(n: usize) u64 {
     if (n == 0) return 0;
 
-    var board = [_]i32{-1} ** 64;
+    var board: [64]i32 = @splat(-1);
     return countBacktrack(board[0..n], 0, n);
 }
 

@@ -12,7 +12,7 @@ const zuda = @import("zuda");
 // Use zuda's zoltraak SortedSet compatibility wrapper
 const SortedSet = zuda.compat.zoltraak_sortedset.SortedSet;
 
-pub fn main() !void {
+pub fn main(init: std.process.Init) !void {
     var gpa: std.heap.DebugAllocator(.{}) = .init;
     defer _ = gpa.deinit();
     const allocator = gpa.allocator();
@@ -23,14 +23,14 @@ pub fn main() !void {
     defer zset.deinit();
 
     // Add players with scores (same API!)
-    const start = std.time.nanoTimestamp();
+    const start = std.Io.Clock.awake.now(init.io).nanoseconds;
 
     try zset.add("Alice", 95.5);
     try zset.add("Bob", 87.2);
     try zset.add("Charlie", 92.0);
     try zset.add("Diana", 99.0);
 
-    const end = std.time.nanoTimestamp();
+    const end = std.Io.Clock.awake.now(init.io).nanoseconds;
     const elapsed_ns = @as(u64, @intCast(end - start));
 
     std.debug.print("Added 4 members in {} ns\n", .{elapsed_ns});
@@ -41,21 +41,16 @@ pub fn main() !void {
     }
 
     // Get rank (same API!)
-    if (try zset.rank("Charlie")) |r| {
+    if (zset.rank("Charlie")) |r| {
         std.debug.print("Charlie's rank: {}\n", .{r});
     }
 
     // Range query (same API!)
-    const top3 = try zset.range(allocator, 0, 2);
-    defer {
-        for (top3.items) |m| {
-            allocator.free(m.member);
-        }
-        top3.deinit();
-    }
+    const top3 = try zset.range(0, 3);
+    defer allocator.free(top3);
 
     std.debug.print("Top 3: ", .{});
-    for (top3.items, 0..) |m, i| {
+    for (top3, 0..) |m, i| {
         if (i > 0) std.debug.print(", ", .{});
         std.debug.print("{s} ({d:.1})", .{ m.member, m.score });
     }

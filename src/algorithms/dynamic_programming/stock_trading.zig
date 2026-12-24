@@ -12,7 +12,6 @@ const Allocator = std.mem.Allocator;
 /// - maxProfitKTransactions: At most k transactions
 /// - maxProfitWithCooldown: Unlimited transactions with 1-day cooldown after sell
 /// - maxProfitWithFee: Unlimited transactions with transaction fee
-
 /// Best Time to Buy and Sell Stock I: Single Transaction
 ///
 /// Find maximum profit from at most one transaction (buy once, sell once).
@@ -103,7 +102,7 @@ pub fn maxProfitUnlimited(comptime T: type, prices: []const T) T {
 pub fn maxProfitTwoTransactions(comptime T: type, prices: []const T) T {
     if (prices.len < 2) return 0;
 
-    const min_val = std.math.minInt(T);
+    const min_val = if (@typeInfo(T) == .int) std.math.minInt(T) else -std.math.inf(T);
 
     var buy1: T = min_val;
     var sell1: T = 0;
@@ -201,7 +200,7 @@ pub fn maxProfitKTransactions(comptime T: type, allocator: Allocator, k: usize, 
 pub fn maxProfitWithCooldown(comptime T: type, prices: []const T) T {
     if (prices.len < 2) return 0;
 
-    const min_val = std.math.minInt(T);
+    const min_val = if (@typeInfo(T) == .int) std.math.minInt(T) else -std.math.inf(T);
 
     var hold: T = min_val; // Holding stock
     var sold: T = 0; // Just sold (cooldown next)
@@ -245,7 +244,7 @@ pub fn maxProfitWithCooldown(comptime T: type, prices: []const T) T {
 pub fn maxProfitWithFee(comptime T: type, prices: []const T, fee: T) T {
     if (prices.len < 2) return 0;
 
-    const min_val = std.math.minInt(T);
+    const min_val = if (@typeInfo(T) == .int) std.math.minInt(T) else -std.math.inf(T);
 
     var hold: T = min_val; // Holding stock
     var not_hold: T = 0; // Not holding stock

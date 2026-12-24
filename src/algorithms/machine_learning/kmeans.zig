@@ -438,7 +438,7 @@ test "kmeans: k = n (each point its own cluster)" {
     try testing.expectEqual(@as(usize, 3), result.centroids.len);
 
     // All labels should be unique
-    var seen = [_]bool{false} ** 3;
+    var seen: [3]bool = @splat(false);
     for (result.labels) |label| {
         try testing.expect(!seen[label]);
         seen[label] = true;

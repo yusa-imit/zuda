@@ -303,7 +303,7 @@ test "closestPair - same y coordinates" {
 test "closestPair - large random set" {
     const allocator = testing.allocator;
 
-    var prng = std.rand.DefaultPrng.init(42);
+    var prng = std.Random.DefaultPrng.init(42);
     const random = prng.random();
 
     const n = 100;

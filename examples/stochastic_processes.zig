@@ -14,7 +14,7 @@ pub fn main() !void {
 
     // Part 1: Brownian Motion (Wiener Process)
     std.debug.print("Part 1: Brownian Motion Simulation\n", .{});
-    std.debug.print("{s}\n", .{"-" ** 50});
+    std.debug.print("{s}\n", .{&@as([50:0]u8, @splat('-'))});
 
     const n_steps = 1000;
     const dt = 0.01; // time step
@@ -62,7 +62,7 @@ pub fn main() !void {
 
     // Part 2: Geometric Brownian Motion (Stock Price Model)
     std.debug.print("Part 2: Geometric Brownian Motion (Stock Price)\n", .{});
-    std.debug.print("{s}\n", .{"-" ** 50});
+    std.debug.print("{s}\n", .{&@as([50:0]u8, @splat('-'))});
 
     const S0 = 100.0; // initial price
     const mu = 0.05; // drift (annual return)
@@ -107,7 +107,7 @@ pub fn main() !void {
 
     // Part 3: Discrete-Time Markov Chain (Weather Model)
     std.debug.print("Part 3: Markov Chain (Weather Model)\n", .{});
-    std.debug.print("{s}\n", .{"-" ** 50});
+    std.debug.print("{s}\n", .{&@as([50:0]u8, @splat('-'))});
 
     // States: 0=Sunny, 1=Rainy, 2=Cloudy
     // Transition matrix P[i][j] = P(state j | state i)
@@ -182,7 +182,7 @@ pub fn main() !void {
 
     // Part 4: Ornstein-Uhlenbeck Process (Mean-Reverting)
     std.debug.print("Part 4: Ornstein-Uhlenbeck Process (Mean Reversion)\n", .{});
-    std.debug.print("{s}\n", .{"-" ** 50});
+    std.debug.print("{s}\n", .{&@as([50:0]u8, @splat('-'))});
 
     // dX = θ(μ - X)dt + σ dW
     // Mean-reverting process (models interest rates, commodity prices)
@@ -223,7 +223,7 @@ pub fn main() !void {
 
     // Part 5: Poisson Process (Event Arrivals)
     std.debug.print("Part 5: Poisson Process (Event Arrivals)\n", .{});
-    std.debug.print("{s}\n", .{"-" ** 50});
+    std.debug.print("{s}\n", .{&@as([50:0]u8, @splat('-'))});
 
     const lambda = 5.0; // arrival rate (events per unit time)
     const T_poisson = 10.0; // observation period
@@ -261,7 +261,7 @@ pub fn main() !void {
 
     // Part 6: Monte Carlo Integration via Stochastic Sampling
     std.debug.print("Part 6: Monte Carlo Integration (Stochastic Estimation)\n", .{});
-    std.debug.print("{s}\n", .{"-" ** 50});
+    std.debug.print("{s}\n", .{&@as([50:0]u8, @splat('-'))});
 
     // Estimate π using Monte Carlo: area of quarter circle
     const n_samples_mc = 100000;
@@ -287,7 +287,7 @@ pub fn main() !void {
 
     // Part 7: Random Walk on 2D Lattice
     std.debug.print("Part 7: 2D Random Walk (Lattice)\n", .{});
-    std.debug.print("{s}\n", .{"-" ** 50});
+    std.debug.print("{s}\n", .{&@as([50:0]u8, @splat('-'))});
 
     const n_steps_rw = 1000;
     var x_pos: i32 = 0;

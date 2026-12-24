@@ -29,7 +29,6 @@
 /// defer voting.deinit();
 /// const pred = try voting.predict(X);
 /// ```
-
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 
@@ -127,21 +126,21 @@ pub fn VotingClassifier(comptime T: type) type {
         /// Hard voting: majority vote
         fn predictHard(self: *Self, X: []const T) ![]usize {
             const n_samples = X.len; // Simplified: assume 1D for demo
-            var predictions = std.ArrayList(usize).init(self.allocator);
-            defer predictions.deinit();
+            var predictions: std.ArrayList(usize) = .empty;
+            defer predictions.deinit(self.allocator);
 
             // Get predictions from each estimator
-            var all_preds = std.ArrayList([]const usize).init(self.allocator);
+            var all_preds: std.ArrayList([]const usize) = .empty;
             defer {
                 for (all_preds.items) |pred| {
                     self.allocator.free(pred);
                 }
-                all_preds.deinit();
+                all_preds.deinit(self.allocator);
             }
 
             for (self.estimators) |est| {
                 const pred = try est.predict.?(X);
-                try all_preds.append(pred);
+                try all_preds.append(self.allocator, pred);
 
                 // Auto-detect num_classes
                 for (pred) |label| {
@@ -186,7 +185,7 @@ pub fn VotingClassifier(comptime T: type) type {
             const n_samples = X.len; // Simplified: assume 1D for demo
 
             // Get probability predictions from each estimator
-            var all_proba = std.ArrayList([]const []const T).init(self.allocator);
+            var all_proba: std.ArrayList([]const []const T) = .empty;
             defer {
                 for (all_proba.items) |proba| {
                     for (proba) |row| {
@@ -194,12 +193,12 @@ pub fn VotingClassifier(comptime T: type) type {
                     }
                     self.allocator.free(proba);
                 }
-                all_proba.deinit();
+                all_proba.deinit(self.allocator);
             }
 
             for (self.estimators) |est| {
                 const proba = try est.predict_proba.?(X);
-                try all_proba.append(proba);
+                try all_proba.append(self.allocator, proba);
 
                 // Auto-detect num_classes
                 if (proba.len > 0 and proba[0].len > self.num_classes) {
@@ -312,17 +311,17 @@ pub fn VotingRegressor(comptime T: type) type {
             const n_samples = X.len; // Simplified: assume 1D for demo
 
             // Get predictions from each estimator
-            var all_preds = std.ArrayList([]const T).init(self.allocator);
+            var all_preds: std.ArrayList([]const T) = .empty;
             defer {
                 for (all_preds.items) |pred| {
                     self.allocator.free(pred);
                 }
-                all_preds.deinit();
+                all_preds.deinit(self.allocator);
             }
 
             for (self.estimators) |est| {
                 const pred = try est.predict(X);
-                try all_preds.append(pred);
+                try all_preds.append(self.allocator, pred);
             }
 
             // Weighted average
@@ -500,12 +499,12 @@ test "VotingClassifier: error - empty input" {
 }
 
 // Mock regressor that predicts constant value
-fn mockPredictValue(comptime value: f64) *const fn ([]const f64) anyerror![]const f64 {
+fn mockPredictValue(comptime T: type, comptime value: T) *const fn ([]const T) anyerror![]const T {
     const Pred = struct {
-        fn predict(X: []const f64) ![]const f64 {
+        fn predict(X: []const T) ![]const T {
             const allocator = testing.allocator;
             const n = X.len;
-            const result = try allocator.alloc(f64, n);
+            const result = try allocator.alloc(T, n);
             @memset(result, value);
             return result;
         }
@@ -515,8 +514,8 @@ fn mockPredictValue(comptime value: f64) *const fn ([]const f64) anyerror![]cons
 
 test "VotingRegressor: initialization" {
     const estimators = &[_]RegressorEstimator(f64){
-        .{ .predict = mockPredictValue(1.0), .weight = 1.0 },
-        .{ .predict = mockPredictValue(2.0), .weight = 1.0 },
+        .{ .predict = mockPredictValue(f64, 1.0), .weight = 1.0 },
+        .{ .predict = mockPredictValue(f64, 2.0), .weight = 1.0 },
     };
 
     var voting = try VotingRegressor(f64).init(testing.allocator, estimators);
@@ -528,9 +527,9 @@ test "VotingRegressor: initialization" {
 test "VotingRegressor: average predictions" {
     // Average of 1.0, 2.0, 3.0 = 2.0
     const estimators = &[_]RegressorEstimator(f64){
-        .{ .predict = mockPredictValue(1.0), .weight = 1.0 },
-        .{ .predict = mockPredictValue(2.0), .weight = 1.0 },
-        .{ .predict = mockPredictValue(3.0), .weight = 1.0 },
+        .{ .predict = mockPredictValue(f64, 1.0), .weight = 1.0 },
+        .{ .predict = mockPredictValue(f64, 2.0), .weight = 1.0 },
+        .{ .predict = mockPredictValue(f64, 3.0), .weight = 1.0 },
     };
 
     var voting = try VotingRegressor(f64).init(testing.allocator, estimators);
@@ -549,8 +548,8 @@ test "VotingRegressor: average predictions" {
 test "VotingRegressor: weighted average" {
     // Weighted: (1.0×1.0 + 3.0×2.0) / (1.0+2.0) = 7.0/3.0 ≈ 2.333
     const estimators = &[_]RegressorEstimator(f64){
-        .{ .predict = mockPredictValue(1.0), .weight = 1.0 },
-        .{ .predict = mockPredictValue(3.0), .weight = 2.0 },
+        .{ .predict = mockPredictValue(f64, 1.0), .weight = 1.0 },
+        .{ .predict = mockPredictValue(f64, 3.0), .weight = 2.0 },
     };
 
     var voting = try VotingRegressor(f64).init(testing.allocator, estimators);
@@ -574,7 +573,7 @@ test "VotingRegressor: error - no estimators" {
 
 test "VotingRegressor: error - empty input" {
     const estimators = &[_]RegressorEstimator(f64){
-        .{ .predict = mockPredictValue(1.0), .weight = 1.0 },
+        .{ .predict = mockPredictValue(f64, 1.0), .weight = 1.0 },
     };
 
     var voting = try VotingRegressor(f64).init(testing.allocator, estimators);
@@ -586,8 +585,8 @@ test "VotingRegressor: error - empty input" {
 
 test "VotingRegressor: f32 support" {
     const estimators = &[_]RegressorEstimator(f32){
-        .{ .predict = mockPredictValue(1.0), .weight = 1.0 },
-        .{ .predict = mockPredictValue(2.0), .weight = 1.0 },
+        .{ .predict = mockPredictValue(f32, 1.0), .weight = 1.0 },
+        .{ .predict = mockPredictValue(f32, 2.0), .weight = 1.0 },
     };
 
     var voting = try VotingRegressor(f32).init(testing.allocator, estimators);
@@ -621,8 +620,8 @@ test "VotingClassifier: memory safety" {
 
 test "VotingRegressor: memory safety" {
     const estimators = &[_]RegressorEstimator(f64){
-        .{ .predict = mockPredictValue(1.0), .weight = 1.0 },
-        .{ .predict = mockPredictValue(2.0), .weight = 1.0 },
+        .{ .predict = mockPredictValue(f64, 1.0), .weight = 1.0 },
+        .{ .predict = mockPredictValue(f64, 2.0), .weight = 1.0 },
     };
 
     var voting = try VotingRegressor(f64).init(testing.allocator, estimators);

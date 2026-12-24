@@ -68,7 +68,7 @@ pub fn SkipList(
                 return .{
                     .key = key,
                     .value = value,
-                    .forward = [_]?*Node{null} ** max_level,
+                    .forward = @splat(null),
                     .prev = null,
                 };
             }
@@ -247,7 +247,7 @@ pub fn SkipList(
         /// Insert a key-value pair, returns the old value if key existed
         /// Time: O(log n) average, O(n) worst | Space: O(1) amortized
         pub fn insert(self: *Self, key: K, value: V) !?V {
-            var update: [max_level]?*Node = [_]?*Node{null} ** max_level;
+            var update: [max_level]?*Node = @splat(null);
             var current = self.header;
 
             // Find insertion position at all levels
@@ -317,7 +317,7 @@ pub fn SkipList(
         /// Remove a key from the skip list, returns the entry if it existed
         /// Time: O(log n) average, O(n) worst | Space: O(1)
         pub fn remove(self: *Self, key: K) ?Entry {
-            var update: [max_level]?*Node = [_]?*Node{null} ** max_level;
+            var update: [max_level]?*Node = @splat(null);
             var current = self.header;
 
             // Find the node to remove at all levels
@@ -379,7 +379,7 @@ pub fn SkipList(
                 current = next;
             }
 
-            self.header.forward = [_]?*Node{null} ** max_level;
+            self.header.forward = @splat(null);
             self.level = 0;
             self.len = 0;
             self.tail = null;
