@@ -21,19 +21,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Requires Zig 0.17.1. Every file under `src/` compiles: 78 did not on 0.16, 34 of them machine
   learning. 125 more files run their tests under `zig build test` (18,717 -> 20,518 tests). Files
   whose tests had never run and fail are still left out of the test block of `src/root.zig`.
-- Breaking, all in code that did not compile before: `CuckooFilter.init` takes
+- Breaking, all in code that did not compile on Zig 0.16: `CuckooFilter.init` takes
   `options: .{ .seed = u64 }`, `C51` needs `Config.seed`, and `REINFORCE.selectAction` takes
   `rng: std.Random` (`std.crypto.random` is gone, see ADR 0001 D1); `log_writer` of `MLP.fit` and
   `LightGBM` is `?*std.Io.Writer`; `least_squares.ResidualFn` and `JacobianFn` are function
   pointers; `prime.primeFactorization` returns `PrimePower` items; functions that return an
-  `ArrayList` (`linearSearchAll`, `sieveOfEratosthenes`, `findSubset`, `getTargetSumAssignment`,
-  `DBSCANResult.get*Indices`, `OPTICS.extractClusters`, logistic and softmax `predict*`) return
-  unmanaged lists, freed with `deinit(gpa)`.
+  `ArrayList` (`linearSearchAll`, `findPattern`, `sieveOfEratosthenes`, `findSubset`,
+  `getTargetSumAssignment`, `DBSCANResult.get*Indices`, `OPTICS.extractClusters`, logistic and
+  softmax `predict*`) return unmanaged lists, freed with `deinit(gpa)`; `OPTICS.Cluster` and
+  `load_balancing.Machine` have a new `allocator` field.
 - Breaking: `JonesFaddySkewT.format` takes only a writer, like the other 208 distributions.
-- `algorithms/string.zig`, `algorithms/dynamic_programming.zig` and
-  `algorithms/machine_learning.zig` re-exported 12 names that do not exist. They now point at the
-  real declarations, or are removed (`rabinKarpSearch*`, `ahoCorasickBuild`, `ahoCorasickSearch`,
-  `zAlgorithm`, `zSearch`, `TRPOConfig`).
+- `machine_learning.TRPOConfig` is removed: it named a declaration that does not exist. The internal
+  `algorithms/string.zig` and `algorithms/dynamic_programming.zig` had 11 such re-exports, now
+  pointed at the real declarations or removed. `src/root.zig` does not export these two files.
 - README: Zig 0.17 badge and text, 209 distributions, about 22,000 test blocks, install note for the
   v2.3.0 tag (Zig 0.15.2) versus `main` (Zig 0.17.1), v2.0 roadmap ticked, next release is v3.0.0.
 - All 11 `algorithms/compression/*` files now run their tests under `zig build test`; `bwt`,
