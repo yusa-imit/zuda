@@ -10,8 +10,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [3.0.0] - 2026-12-24
 
 First release for Zig 0.17.1; v2.3.0 was the last one for Zig 0.15.2. Clock-derived seeds are now
-required `seed` options and returned lists are unmanaged, so callers have to change code. Every
-breaking change is marked **Breaking** below.
+required `seed` options and returned lists are unmanaged, so callers have to change code.
+
+### Breaking changes at a glance
+Compared with v2.3.0, function by function. The sections below explain most of them.
+- A required `.{ .seed = u64 }` option: `SkipList.init` and `.fromSlice` (`initWithSeed` is gone),
+  `ConcurrentSkipList.init`, `RobinHoodHashMap` and `CuckooHashMap` `init` and `initCapacity`, and
+  `CuckooFilter.init`. A trailing `seed: u64`: `SliceBuilder.toSkipList` and `.toHashMap`. The
+  `bogoSort*` functions take `seed` too, and return `void` (`bogoSortBounded` returns an error).
+- An `io: std.Io` argument: `NDArray.save`, `.load`, `.toCSV` and `.fromCSV`,
+  `ConcurrentSkipList.insert` and `.remove`, and `WorkStealingDeque.push`.
+- `deinit` takes the allocator: `BinPackingResult`, `TspResult`, the palindrome
+  `PartitionResult`, the Voronoi `Cell` (its `init` no longer takes one), the result of
+  `bentley_ottmann`, and the results of `mapReduce`, `groupBy` and `partition`.
+- A new error union: the `strandSort*` functions, `BlockSort.sort` and the
+  `compat.silica_btree` `iterator`. The BLAS level 2 and 3 routines have larger error sets.
+- Removed: `ExponentialModifiedGaussian` (use `ExGaussian`, the same distribution),
+  `machine_learning.TRPOConfig` and the duplicate per-file distributions under
+  `src/stats/distributions/`.
 
 ### Known issues
 - 81 files under `src/` compile but have 343 failing tests that no earlier release ever ran. They
