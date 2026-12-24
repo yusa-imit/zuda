@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Requires Zig 0.17.1. Every file under `src/` compiles: 78 did not on 0.16, 34 of them machine
-  learning. 124 more files run their tests under `zig build test` (18,717 -> 20,502 tests). Files
+  learning. 125 more files run their tests under `zig build test` (18,717 -> 20,518 tests). Files
   whose tests had never run and fail are still left out of the test block of `src/root.zig`.
 - Breaking, all in code that did not compile before: `CuckooFilter.init` takes
   `options: .{ .seed = u64 }`, `C51` needs `Config.seed`, and `REINFORCE.selectAction` takes

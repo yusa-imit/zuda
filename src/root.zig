@@ -1118,6 +1118,7 @@ test {
     _ = @import("containers/hashing/cuckoo_hash_map.zig");
     _ = @import("containers/hashing/robin_hood_hash_map.zig");
     _ = @import("containers/hashing/swiss_table.zig");
+    _ = @import("containers/heaps/fibonacci_heap.zig");
     _ = @import("containers/heaps/pairing_heap.zig");
     _ = @import("containers/lists/skip_list.zig");
     _ = @import("containers/lists/unrolled_linked_list.zig");
