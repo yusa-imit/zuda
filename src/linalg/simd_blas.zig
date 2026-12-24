@@ -2669,7 +2669,7 @@ test "axpy_simd: numerical equivalence with scalar axpy for random vectors" {
 test "axpy_simd: memory safety with repeated operations (10 iterations)" {
     const allocator = testing.allocator;
 
-    var x = try NDArray(f64, 1).fromSlice(allocator, &[_]usize{32}, &[_]f64{1.0} ** 32, .row_major);
+    var x = try NDArray(f64, 1).fromSlice(allocator, &[_]usize{32}, &@as([32]f64, @splat(1.0)), .row_major);
     defer x.deinit();
     var y = try NDArray(f64, 1).zeros(allocator, &[_]usize{32}, .row_major);
     defer y.deinit();

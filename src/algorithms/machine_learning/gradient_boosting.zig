@@ -104,7 +104,7 @@ pub fn GradientBoosting(comptime T: type) type {
             return Self{
                 .allocator = allocator,
                 .config = config,
-                .trees = ArrayList(*TreeNode).init(allocator),
+                .trees = .empty,
                 .base_prediction = 0,
             };
         }
@@ -118,7 +118,7 @@ pub fn GradientBoosting(comptime T: type) type {
                 tree.deinit(self.allocator);
                 self.allocator.destroy(tree);
             }
-            self.trees.deinit();
+            self.trees.deinit(self.allocator);
         }
 
         /// Train gradient boosting model.
@@ -210,7 +210,7 @@ pub fn GradientBoosting(comptime T: type) type {
                 else
                     try self.buildTreeFull(X, residuals, 0);
 
-                try self.trees.append(tree);
+                try self.trees.append(self.allocator, tree);
 
                 // Update predictions with new tree (scaled by learning rate)
                 for (X, 0..) |x, i| {
@@ -257,22 +257,22 @@ pub fn GradientBoosting(comptime T: type) type {
             }
 
             // Split data
-            var left_X = ArrayList([]const T).init(self.allocator);
-            defer left_X.deinit();
-            var left_y = ArrayList(T).init(self.allocator);
-            defer left_y.deinit();
-            var right_X = ArrayList([]const T).init(self.allocator);
-            defer right_X.deinit();
-            var right_y = ArrayList(T).init(self.allocator);
-            defer right_y.deinit();
+            var left_X: ArrayList([]const T) = .empty;
+            defer left_X.deinit(self.allocator);
+            var left_y: ArrayList(T) = .empty;
+            defer left_y.deinit(self.allocator);
+            var right_X: ArrayList([]const T) = .empty;
+            defer right_X.deinit(self.allocator);
+            var right_y: ArrayList(T) = .empty;
+            defer right_y.deinit(self.allocator);
 
             for (X, y) |x, target| {
                 if (x[split.feature_idx] <= split.threshold) {
-                    try left_X.append(x);
-                    try left_y.append(target);
+                    try left_X.append(self.allocator, x);
+                    try left_y.append(self.allocator, target);
                 } else {
-                    try right_X.append(x);
-                    try right_y.append(target);
+                    try right_X.append(self.allocator, x);
+                    try right_y.append(self.allocator, target);
                 }
             }
 
@@ -337,16 +337,16 @@ pub fn GradientBoosting(comptime T: type) type {
             }
 
             // Split indices
-            var left_indices = ArrayList(usize).init(self.allocator);
-            defer left_indices.deinit();
-            var right_indices = ArrayList(usize).init(self.allocator);
-            defer right_indices.deinit();
+            var left_indices: ArrayList(usize) = .empty;
+            defer left_indices.deinit(self.allocator);
+            var right_indices: ArrayList(usize) = .empty;
+            defer right_indices.deinit(self.allocator);
 
             for (indices) |idx| {
                 if (X[idx][split.feature_idx] <= split.threshold) {
-                    try left_indices.append(idx);
+                    try left_indices.append(self.allocator, idx);
                 } else {
-                    try right_indices.append(idx);
+                    try right_indices.append(self.allocator, idx);
                 }
             }
 
@@ -735,7 +735,7 @@ test "GradientBoosting - predictBatch" {
 
     try gb.fit(&X, &y);
 
-    var predictions = [_]f64{0} ** 3;
+    var predictions: [3]f64 = @splat(0);
     try gb.predictBatch(&X, &predictions);
 
     for (predictions, y) |pred, true_val| {
@@ -946,7 +946,7 @@ test "GradientBoosting - nonlinear regression" {
     // Quadratic function: y = x^2
     const X = [_][]const f64{
         &[_]f64{-2.0}, &[_]f64{-1.0}, &[_]f64{0.0},
-        &[_]f64{1.0}, &[_]f64{2.0},
+        &[_]f64{1.0},  &[_]f64{2.0},
     };
     const y = [_]f64{ 4.0, 1.0, 0.0, 1.0, 4.0 };
 

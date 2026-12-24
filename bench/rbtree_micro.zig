@@ -32,7 +32,7 @@ fn benchComparisonOnly() !void {
     var i: i64 = 0;
     while (i < count) : (i += 1) {
         const order = IntContext.compare(context, i, @divFloor(i, 2));
-        total += @intFromEnum(order);
+        total += @backingInt(order);
     }
 
     // Prevent optimization

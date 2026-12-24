@@ -24,10 +24,9 @@
 /// - When cluster centers must be actual data points (e.g., selecting representative images)
 /// - Time series clustering with DTW distance
 /// - Text clustering with edit distance
-
 const std = @import("std");
 const Allocator = std.mem.Allocator;
-const Random = std.rand.Random;
+const Random = std.Random;
 
 /// Distance function type: (point_a, point_b, dimensions) -> distance
 pub const DistanceFn = *const fn ([]const f64, []const f64, usize) f64;
@@ -262,7 +261,7 @@ pub fn kmedoids(
     if (n == 0 or d == 0) return error.InvalidInput;
 
     // Initialize random number generator
-    var prng = std.rand.DefaultPrng.init(options.random_seed);
+    var prng = std.Random.DefaultPrng.init(options.random_seed);
     const rng = prng.random();
 
     // Compute distance matrix
@@ -373,9 +372,9 @@ test "K-Medoids: Manhattan distance" {
     const allocator = std.testing.allocator;
 
     const data = [_]f64{
-        0.0, 0.0,
-        0.0, 1.0,
-        1.0, 0.0,
+        0.0,  0.0,
+        0.0,  1.0,
+        1.0,  0.0,
         10.0, 10.0,
         10.0, 11.0,
         11.0, 10.0,
@@ -448,11 +447,11 @@ test "K-Medoids: robustness to outliers" {
     // Cluster with outlier
     const data = [_]f64{
         // Main cluster
-        0.0,  0.0,
-        0.1,  0.1,
-        0.2,  0.0,
-        0.0,  0.2,
-        0.1,  0.2,
+        0.0,   0.0,
+        0.1,   0.1,
+        0.2,   0.0,
+        0.0,   0.2,
+        0.1,   0.2,
         // Outlier
         100.0, 100.0,
     };

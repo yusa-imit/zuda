@@ -83,7 +83,7 @@ fn isValid(board: *const [9][9]u8, row: usize, col: usize, digit: u8) bool {
 pub fn isValidSudoku(board: *const [9][9]u8) bool {
     // Check rows
     for (0..9) |row| {
-        var seen = [_]bool{false} ** 10;
+        var seen: [10]bool = @splat(false);
         for (0..9) |col| {
             const digit = board[row][col];
             if (digit > 9) return false;
@@ -96,7 +96,7 @@ pub fn isValidSudoku(board: *const [9][9]u8) bool {
 
     // Check columns
     for (0..9) |col| {
-        var seen = [_]bool{false} ** 10;
+        var seen: [10]bool = @splat(false);
         for (0..9) |row| {
             const digit = board[row][col];
             if (digit > 9) return false;
@@ -110,7 +110,7 @@ pub fn isValidSudoku(board: *const [9][9]u8) bool {
     // Check 3x3 boxes
     for (0..3) |box_row_idx| {
         for (0..3) |box_col_idx| {
-            var seen = [_]bool{false} ** 10;
+            var seen: [10]bool = @splat(false);
             const box_row = box_row_idx * 3;
             const box_col = box_col_idx * 3;
             for (0..3) |r| {
@@ -217,7 +217,7 @@ test "Sudoku: detect invalid 3x3 box" {
 }
 
 test "Sudoku: digit above 9 is invalid, not a crash" {
-    var board = [_][9]u8{[_]u8{0} ** 9} ** 9;
+    var board: [9][9]u8 = @splat(@splat(0));
     board[4][4] = 10;
 
     try std.testing.expect(!isValidSudoku(&board));

@@ -70,7 +70,7 @@ pub fn TD3(comptime T: type) type {
         target_critic2_b2: []T,
 
         // Experience replay buffer
-        replay_buffer: []Experience(T),
+        replay_buffer: []Experience,
         buffer_idx: usize,
         buffer_size: usize,
 
@@ -179,7 +179,7 @@ pub fn TD3(comptime T: type) type {
             const target_critic2_b2 = try allocator.dupe(T, critic2_b2);
 
             // Allocate replay buffer
-            const replay_buffer = try allocator.alloc(Experience(T), config.buffer_size);
+            const replay_buffer = try allocator.alloc(Experience, config.buffer_size);
             for (replay_buffer) |*exp| {
                 exp.state = try allocator.alloc(T, state_dim);
                 exp.action = try allocator.alloc(T, action_dim);

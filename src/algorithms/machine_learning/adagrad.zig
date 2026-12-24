@@ -279,11 +279,11 @@ test "Adagrad: sparse gradients" {
     var optimizer = try AdagradF64.init(testing.allocator, 10, .{});
     defer optimizer.deinit();
 
-    var params = [_]f64{1.0} ** 10;
+    var params: [10]f64 = @splat(1.0);
 
     // Sparse update: only update parameters 2 and 7
     for (0..20) |_| {
-        var grads = [_]f64{0.0} ** 10;
+        var grads: [10]f64 = @splat(0.0);
         grads[2] = 0.5;
         grads[7] = 0.5;
         try optimizer.step(&params, &grads);
@@ -357,8 +357,8 @@ test "Adagrad: large scale (100 parameters)" {
     var optimizer = try AdagradF64.init(testing.allocator, 100, .{});
     defer optimizer.deinit();
 
-    var params = [_]f64{1.0} ** 100;
-    var grads = [_]f64{0.1} ** 100;
+    var params: [100]f64 = @splat(1.0);
+    var grads: [100]f64 = @splat(0.1);
 
     // Simulate training
     for (0..50) |_| {

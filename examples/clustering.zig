@@ -293,7 +293,7 @@ pub fn main() !void {
     }
 
     std.debug.print("|\n", .{});
-    std.debug.print("+{s}+ X ({d:.1} to {d:.1})\n", .{ "-" ** width, min_x, max_x });
+    std.debug.print("+{s}+ X ({d:.1} to {d:.1})\n", .{ &@as([width:0]u8, @splat('-')), min_x, max_x });
 
     std.debug.print("\n=== Summary ===\n", .{});
     std.debug.print("K-Means successfully clustered {} samples into {} groups\n", .{ n_samples, n_clusters });

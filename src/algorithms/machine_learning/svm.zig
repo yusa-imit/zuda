@@ -52,20 +52,20 @@ pub fn SVM(comptime T: type) type {
         allocator: Allocator,
 
         // Training data (kept for kernel evaluation)
-        X_train: []const []const T,  // n samples × m features
-        y_train: []const T,           // n labels (-1 or +1)
+        X_train: []const []const T, // n samples × m features
+        y_train: []const T, // n labels (-1 or +1)
 
         // Learned parameters
-        alpha: []T,          // Lagrange multipliers (n values)
-        b: T,                // Bias term
+        alpha: []T, // Lagrange multipliers (n values)
+        b: T, // Bias term
 
         // Support vectors (indices where alpha > 0)
         support_vector_indices: ArrayList(usize),
 
         // Hyperparameters
-        C: T,              // Regularization parameter
-        tol: T,            // Tolerance for KKT violations
-        max_iter: usize,   // Maximum iterations
+        C: T, // Regularization parameter
+        tol: T, // Tolerance for KKT violations
+        max_iter: usize, // Maximum iterations
 
         const Self = @This();
 
@@ -94,7 +94,7 @@ pub fn SVM(comptime T: type) type {
                 .y_train = &[_]T{},
                 .alpha = &[_]T{},
                 .b = 0,
-                .support_vector_indices = ArrayList(usize){},
+                .support_vector_indices = ArrayList(usize).empty,
                 .C = C,
                 .tol = tol,
                 .max_iter = max_iter,
@@ -126,7 +126,7 @@ pub fn SVM(comptime T: type) type {
         fn decisionFunction(self: *const Self, x: []const T) T {
             var result: T = 0;
             for (self.X_train, self.y_train, self.alpha) |xi, yi, ai| {
-                if (ai > 0) {  // Only support vectors contribute
+                if (ai > 0) { // Only support vectors contribute
                     result += ai * yi * kernelLinear(xi, x);
                 }
             }
@@ -145,7 +145,8 @@ pub fn SVM(comptime T: type) type {
             const ri = Ei * yi;
 
             if ((ri < -self.tol and ai < self.C) or
-                (ri > self.tol and ai > 0)) {
+                (ri > self.tol and ai > 0))
+            {
                 return true;
             }
             return false;
@@ -234,9 +235,9 @@ pub fn SVM(comptime T: type) type {
 
             // Update threshold b
             const b1 = E1 + y1 * (a1_new - a1_old) * k11 +
-                           y2 * (a2_new - a2_old) * k12 + self.b;
+                y2 * (a2_new - a2_old) * k12 + self.b;
             const b2 = E2 + y1 * (a1_new - a1_old) * k12 +
-                           y2 * (a2_new - a2_old) * k22 + self.b;
+                y2 * (a2_new - a2_old) * k22 + self.b;
 
             const b_new = if (a1_new > 0 and a1_new < self.C)
                 b1
@@ -251,7 +252,7 @@ pub fn SVM(comptime T: type) type {
                 const ki1 = kernelLinear(self.X_train[idx], self.X_train[idx1]);
                 const ki2 = kernelLinear(self.X_train[idx], self.X_train[idx2]);
                 E.* += y1 * (a1_new - a1_old) * ki1 +
-                       y2 * (a2_new - a2_old) * ki2 - delta_b;
+                    y2 * (a2_new - a2_old) * ki2 - delta_b;
             }
 
             // Store updated values
@@ -465,11 +466,11 @@ test "SVM: initialization" {
 }
 
 test "SVM: linear kernel" {
-    const x1 = [_]f64{1, 2, 3};
-    const x2 = [_]f64{4, 5, 6};
+    const x1 = [_]f64{ 1, 2, 3 };
+    const x2 = [_]f64{ 4, 5, 6 };
 
     const result = SVM(f64).kernelLinear(&x1, &x2);
-    try expectEqual(@as(f64, 32), result);  // 1*4 + 2*5 + 3*6 = 32
+    try expectEqual(@as(f64, 32), result); // 1*4 + 2*5 + 3*6 = 32
 }
 
 test "SVM: linearly separable data (balanced)" {
@@ -524,7 +525,7 @@ test "SVM: simple 2D separable data" {
 
     // Check predictions on training data
     const accuracy = try svm.score(&X, &y);
-    try testing.expect(accuracy >= 0.5);  // Should get at least some correct
+    try testing.expect(accuracy >= 0.5); // Should get at least some correct
 }
 
 test "SVM: batch prediction" {
@@ -673,7 +674,7 @@ test "SVM: invalid input - mismatched dimensions" {
     const X = [_][]const f64{
         &[_]f64{ 0, 0 },
     };
-    const y = [_]f64{ -1, 1 };  // Wrong size
+    const y = [_]f64{ -1, 1 }; // Wrong size
 
     try expectError(error.InvalidInput, svm.fit(&X, &y));
 }
@@ -686,7 +687,7 @@ test "SVM: invalid labels (not -1/+1)" {
         &[_]f64{ 0, 0 },
         &[_]f64{ 1, 1 },
     };
-    const y = [_]f64{ 0, 2 };  // Invalid labels
+    const y = [_]f64{ 0, 2 }; // Invalid labels
 
     try expectError(error.InvalidLabels, svm.fit(&X, &y));
 }
@@ -716,8 +717,8 @@ test "SVM: decision function batch" {
     defer testing.allocator.free(scores);
 
     try expectEqual(@as(usize, 2), scores.len);
-    try testing.expect(scores[0] < 0);  // Negative class
-    try testing.expect(scores[1] > 0);  // Positive class
+    try testing.expect(scores[0] < 0); // Negative class
+    try testing.expect(scores[1] > 0); // Positive class
 }
 
 test "SVM: convergence info" {

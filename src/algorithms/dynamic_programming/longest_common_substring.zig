@@ -378,8 +378,8 @@ test "longest common substring - optimized empty" {
 test "longest common substring - large strings" {
     const allocator = testing.allocator;
 
-    const s1 = "a" ** 50 ++ "common_part" ++ "b" ** 50;
-    const s2 = "x" ** 30 ++ "common_part" ++ "y" ** 30;
+    const s1 = &@as([50:0]u8, @splat('a')) ++ "common_part" ++ &@as([50:0]u8, @splat('b'));
+    const s2 = &@as([30:0]u8, @splat('x')) ++ "common_part" ++ &@as([30:0]u8, @splat('y'));
 
     const result = try longestCommonSubstring(allocator, s1, s2);
     try testing.expectEqual(@as(usize, 11), result.length); // "common_part"

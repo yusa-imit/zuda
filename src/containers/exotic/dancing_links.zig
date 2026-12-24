@@ -87,8 +87,8 @@ pub fn DancingLinks(comptime max_solutions: ?usize) type {
             return .{
                 .allocator = allocator,
                 .header = header,
-                .columns = .{},
-                .nodes = .{},
+                .columns = .empty,
+                .nodes = .empty,
                 .current_row = 0,
             };
         }
@@ -233,8 +233,8 @@ pub fn DancingLinks(comptime max_solutions: ?usize) type {
         /// Returns a list of solutions, where each solution is a list of row indices
         /// Time: O(b^d) exponential worst-case | Space: O(d*s) where s = solution count
         pub fn solve(self: *Self) !std.ArrayList(std.ArrayList(usize)) {
-            var solutions: std.ArrayList(std.ArrayList(usize)) = .{};
-            var partial: std.ArrayList(usize) = .{};
+            var solutions: std.ArrayList(std.ArrayList(usize)) = .empty;
+            var partial: std.ArrayList(usize) = .empty;
             defer partial.deinit(self.allocator);
 
             try self.search(&solutions, &partial);
@@ -605,16 +605,16 @@ test "DancingLinks: validate" {
     defer dlx.deinit();
 
     // Initially should have 0 columns and 0 rows
-    try testing.expectEqual(@as(usize, 0), dlx.columnCount());
+    try testing.expectEqual(@as(usize, 0), dlx.columns.items.len);
 
     try dlx.addColumn("A");
-    try testing.expectEqual(@as(usize, 1), dlx.columnCount());
+    try testing.expectEqual(@as(usize, 1), dlx.columns.items.len);
 
     try dlx.addColumn("B");
-    try testing.expectEqual(@as(usize, 2), dlx.columnCount());
+    try testing.expectEqual(@as(usize, 2), dlx.columns.items.len);
 
     try dlx.addRow(&[_]usize{ 0, 1 });
-    try testing.expectEqual(@as(usize, 1), dlx.rowCount());
+    try testing.expectEqual(@as(usize, 1), dlx.current_row);
 
     try dlx.validate();
 }
@@ -626,11 +626,11 @@ test "DancingLinks: memory leak check" {
     try dlx.addColumn("1");
     try dlx.addColumn("2");
     try dlx.addColumn("3");
-    try testing.expectEqual(@as(usize, 3), dlx.columnCount());
+    try testing.expectEqual(@as(usize, 3), dlx.columns.items.len);
 
     try dlx.addRow(&[_]usize{ 0, 2 });
     try dlx.addRow(&[_]usize{1});
-    try testing.expectEqual(@as(usize, 2), dlx.rowCount());
+    try testing.expectEqual(@as(usize, 2), dlx.current_row);
 
     var solutions = try dlx.solve();
     defer {
@@ -659,7 +659,7 @@ test "DancingLinks: stress test" {
     }
 
     // Verify column count
-    try testing.expectEqual(@as(usize, 10), dlx.columnCount());
+    try testing.expectEqual(@as(usize, 10), dlx.columns.items.len);
 
     // Add some rows covering different combinations
     try dlx.addRow(&[_]usize{ 0, 1, 2 });
@@ -669,7 +669,7 @@ test "DancingLinks: stress test" {
     try dlx.addRow(&[_]usize{ 0, 3, 6, 9 });
 
     // Verify row count after additions
-    try testing.expectEqual(@as(usize, 5), dlx.rowCount());
+    try testing.expectEqual(@as(usize, 5), dlx.current_row);
 
     // This probably has no exact cover, but exercise the algorithm
     var solutions = try dlx.solve();

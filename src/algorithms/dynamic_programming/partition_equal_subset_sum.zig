@@ -136,7 +136,7 @@ pub fn findPartition(comptime T: type, allocator: Allocator, nums: []const T) !s
 /// Time: O(n × sum) | Space: O(sum)
 fn subsetSumExists(comptime T: type, nums: []const T, target: usize) bool {
     // DP array: dp[j] = can we make sum j?
-    var dp = [_]bool{false} ** 100001; // max sum constraint
+    var dp: [100001]bool = @splat(false); // max sum constraint
     if (target > 100000) return false;
 
     dp[0] = true; // base case: sum 0 is always possible (empty subset)

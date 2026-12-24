@@ -23,7 +23,7 @@ const SortedSet = struct {
         return .{
             .allocator = allocator,
             .scores = std.StringHashMap(f64).init(allocator),
-            .sorted_members = std.ArrayList(Member){},
+            .sorted_members = .empty,
         };
     }
 
@@ -82,7 +82,7 @@ const SortedSet = struct {
     }
 };
 
-pub fn main() !void {
+pub fn main(init: std.process.Init) !void {
     var gpa: std.heap.DebugAllocator(.{}) = .init;
     defer _ = gpa.deinit();
     const allocator = gpa.allocator();
@@ -93,14 +93,14 @@ pub fn main() !void {
     defer zset.deinit();
 
     // Add players with scores (Redis ZADD)
-    const start = std.time.nanoTimestamp();
+    const start = std.Io.Clock.awake.now(init.io).nanoseconds;
 
     try zset.add("Alice", 95.5);
     try zset.add("Bob", 87.2);
     try zset.add("Charlie", 92.0);
     try zset.add("Diana", 99.0);
 
-    const end = std.time.nanoTimestamp();
+    const end = std.Io.Clock.awake.now(init.io).nanoseconds;
     const elapsed_ns = @as(u64, @intCast(end - start));
 
     std.debug.print("Added 4 members in {} ns\n", .{elapsed_ns});

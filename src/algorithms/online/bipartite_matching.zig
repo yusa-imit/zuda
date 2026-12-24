@@ -40,14 +40,14 @@ pub const GreedyMatcher = struct {
             .allocator = allocator,
             .num_offline = num_offline,
             .matched_offline = try std.DynamicBitSet.initEmpty(allocator, num_offline),
-            .matches = std.ArrayList(Match).init(allocator),
+            .matches = .empty,
         };
     }
 
     /// Clean up resources
     pub fn deinit(self: *GreedyMatcher) void {
         self.matched_offline.deinit();
-        self.matches.deinit();
+        self.matches.deinit(self.allocator);
     }
 
     /// Process online vertex with its neighbors
@@ -64,7 +64,7 @@ pub const GreedyMatcher = struct {
             if (!self.matched_offline.isSet(offline_vertex)) {
                 // Match found
                 self.matched_offline.set(offline_vertex);
-                try self.matches.append(.{
+                try self.matches.append(self.allocator, .{
                     .online_vertex = online_vertex,
                     .offline_vertex = offline_vertex,
                 });
@@ -122,7 +122,7 @@ pub const RankingMatcher = struct {
             .num_offline = num_offline,
             .ranks = ranks,
             .matched_offline = try std.DynamicBitSet.initEmpty(allocator, num_offline),
-            .matches = std.ArrayList(Match).init(allocator),
+            .matches = .empty,
         };
     }
 
@@ -130,7 +130,7 @@ pub const RankingMatcher = struct {
     pub fn deinit(self: *RankingMatcher) void {
         self.allocator.free(self.ranks);
         self.matched_offline.deinit();
-        self.matches.deinit();
+        self.matches.deinit(self.allocator);
     }
 
     /// Process online vertex with its neighbors
@@ -158,7 +158,7 @@ pub const RankingMatcher = struct {
 
         if (best_offline) |offline_vertex| {
             self.matched_offline.set(offline_vertex);
-            try self.matches.append(.{
+            try self.matches.append(self.allocator, .{
                 .online_vertex = online_vertex,
                 .offline_vertex = offline_vertex,
             });

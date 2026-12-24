@@ -583,8 +583,8 @@ pub const AhoCorasickASCII = struct {
         fn init(allocator: Allocator) !*NodeASCII {
             const node = try allocator.create(NodeASCII);
             node.* = .{
-                .children = [_]?*NodeASCII{null} ** 256,
-                .real_children = [_]bool{false} ** 256,
+                .children = @splat(null),
+                .real_children = @splat(false),
                 .failure = null,
                 .output = null,
                 .pattern_indices = .empty,

@@ -40,7 +40,6 @@
 /// var states = try hmm.viterbi(&observations);
 /// defer allocator.free(states);  // [0, 0, 1] -> Sunny, Sunny, Rainy
 /// ```
-
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 const NDArray = @import("../../ndarray/ndarray.zig").NDArray;
@@ -154,7 +153,7 @@ pub fn HMM(comptime T: type) type {
             if (o0 >= self.n_observations) return error.InvalidObservation;
 
             for (0..self.n_states) |i| {
-                const emis = self.emission.get(&.{ @as(isize, @intCast(i)), @as(isize, @intCast(o0)) });
+                const emis = try self.emission.get(&.{ @as(isize, @intCast(i)), @as(isize, @intCast(o0)) });
                 alpha[0][i] = self.initial[i] * emis;
             }
 
@@ -166,10 +165,10 @@ pub fn HMM(comptime T: type) type {
                 for (0..self.n_states) |j| {
                     var sum: T = 0.0;
                     for (0..self.n_states) |i| {
-                        const trans = self.transition.get(&.{ @as(isize, @intCast(i)), @as(isize, @intCast(j)) });
+                        const trans = try self.transition.get(&.{ @as(isize, @intCast(i)), @as(isize, @intCast(j)) });
                         sum += alpha[t - 1][i] * trans;
                     }
-                    const emis = self.emission.get(&.{ @as(isize, @intCast(j)), @as(isize, @intCast(ot)) });
+                    const emis = try self.emission.get(&.{ @as(isize, @intCast(j)), @as(isize, @intCast(ot)) });
                     alpha[t][j] = sum * emis;
                 }
             }
@@ -217,7 +216,7 @@ pub fn HMM(comptime T: type) type {
             if (o0 >= self.n_observations) return error.InvalidObservation;
 
             for (0..self.n_states) |i| {
-                const emis = self.emission.get(&.{ @as(isize, @intCast(i)), @as(isize, @intCast(o0)) });
+                const emis = try self.emission.get(&.{ @as(isize, @intCast(i)), @as(isize, @intCast(o0)) });
                 delta[0][i] = self.initial[i] * emis;
                 psi[0][i] = 0;
             }
@@ -232,7 +231,7 @@ pub fn HMM(comptime T: type) type {
                     var max_state: usize = 0;
 
                     for (0..self.n_states) |i| {
-                        const trans = self.transition.get(&.{ @as(isize, @intCast(i)), @as(isize, @intCast(j)) });
+                        const trans = try self.transition.get(&.{ @as(isize, @intCast(i)), @as(isize, @intCast(j)) });
                         const prob = delta[t - 1][i] * trans;
                         if (prob > max_prob) {
                             max_prob = prob;
@@ -240,7 +239,7 @@ pub fn HMM(comptime T: type) type {
                         }
                     }
 
-                    const emis = self.emission.get(&.{ @as(isize, @intCast(j)), @as(isize, @intCast(ot)) });
+                    const emis = try self.emission.get(&.{ @as(isize, @intCast(j)), @as(isize, @intCast(ot)) });
                     delta[t][j] = max_prob * emis;
                     psi[t][j] = max_state;
                 }
@@ -304,8 +303,8 @@ pub fn HMM(comptime T: type) type {
                 for (0..self.n_states) |i| {
                     var sum: T = 0.0;
                     for (0..self.n_states) |j| {
-                        const trans = self.transition.get(&.{ @as(isize, @intCast(i)), @as(isize, @intCast(j)) });
-                        const emis = self.emission.get(&.{ @as(isize, @intCast(j)), @as(isize, @intCast(ot1)) });
+                        const trans = try self.transition.get(&.{ @as(isize, @intCast(i)), @as(isize, @intCast(j)) });
+                        const emis = try self.emission.get(&.{ @as(isize, @intCast(j)), @as(isize, @intCast(ot1)) });
                         sum += trans * emis * beta[t + 1][j];
                     }
                     beta[t][i] = sum;

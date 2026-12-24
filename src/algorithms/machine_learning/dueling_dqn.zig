@@ -664,7 +664,7 @@ test "Dueling DQN: epsilon-greedy action selection" {
 
     const state = [_]f64{ 0.1, 0.2, 0.3, 0.4 };
 
-    var action_counts = [_]usize{0} ** 3;
+    var action_counts: [3]usize = @splat(0);
     for (0..100) |_| {
         const action = try agent.selectAction(&state);
         action_counts[action] += 1;

@@ -70,7 +70,7 @@ pub fn buildHuffmanTree(
     if (data.len == 0) return error.EmptyData;
 
     // Count frequencies
-    var frequencies = [_]u64{0} ** symbols_max;
+    var frequencies: [symbols_max]u64 = @splat(0);
     for (data) |byte| frequencies[byte] += 1;
 
     var heap = NodeQueue.initContext({});
@@ -164,7 +164,7 @@ pub fn generateHuffmanCodes(
     try path.ensureTotalCapacityPrecise(gpa, symbols_max);
 
     const Frame = struct { node: *HuffmanNode, branch: u8 };
-    var frames = [_]Frame{.{ .node = root, .branch = 0 }} ** symbols_max;
+    var frames: [symbols_max]Frame = @splat(.{ .node = root, .branch = 0 });
     var depth: usize = 1;
 
     // A leaf takes one visit, an internal node three (left, right, done).
@@ -238,7 +238,7 @@ pub fn huffmanEncode(
     codes: []const HuffmanCode,
 ) ![]const u8 {
     // Build symbol->code lookup
-    var code_table = [_]?[]const u8{null} ** symbols_max;
+    var code_table: [symbols_max]?[]const u8 = @splat(null);
     for (codes) |code| code_table[code.symbol] = code.code;
 
     // Size the output exactly, so the encoding pass cannot fail.

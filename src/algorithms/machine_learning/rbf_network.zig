@@ -26,7 +26,6 @@
 /// - Pattern recognition
 /// - Control systems
 /// - Interpolation with noise
-
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 
@@ -313,7 +312,7 @@ pub fn RBFNetwork(comptime T: type) type {
             switch (self.config.width_method) {
                 .fixed => {
                     const width = self.config.fixed_width orelse return error.MissingFixedWidth;
-                    @memset(self.widths, width);
+                    @memset(self.widths, @floatCast(width));
                 },
                 .nearest_neighbor => {
                     // For each center, compute average distance to k nearest points
@@ -384,7 +383,7 @@ pub fn RBFNetwork(comptime T: type) type {
                     PhiTPhi[i][j] = sum;
                     // Add regularization to diagonal
                     if (i == j) {
-                        PhiTPhi[i][j] += self.config.lambda;
+                        PhiTPhi[i][j] += @floatCast(self.config.lambda);
                     }
                 }
             }

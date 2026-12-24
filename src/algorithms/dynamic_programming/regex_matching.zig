@@ -417,7 +417,7 @@ test "regex matching - optimized variant" {
     try testing.expect(try isMatchOptimized(allocator, "", "a*b*c*"));
 
     // Large string
-    const s = "a" ** 100;
+    const s = &@as([100:0]u8, @splat('a'));
     const p = "a*";
     try testing.expect(try isMatchOptimized(allocator, s, p));
 }

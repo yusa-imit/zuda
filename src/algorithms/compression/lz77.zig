@@ -309,7 +309,8 @@ test "LZ77: all same character" {
 
 test "LZ77: repeated pattern" {
     const pattern = "hello";
-    const input = pattern ** 10; // "hellohellohello..."
+    const input: *const [10 * pattern.len]u8 =
+        @ptrCast(&@as([10][pattern.len]u8, @splat(pattern.*))); // "hellohellohello..."
     var tokens = try encode(testing.allocator, input, 256, 128);
     defer tokens.deinit(testing.allocator);
 

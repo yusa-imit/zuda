@@ -75,8 +75,8 @@ pub fn weightedReservoirSample(
         key: f64,
     };
 
-    var items = std.ArrayList(Item).init(allocator);
-    defer items.deinit();
+    var items: std.ArrayList(Item) = .empty;
+    defer items.deinit(allocator);
 
     for (stream, weights) |element, weight| {
         if (weight <= 0) continue;
@@ -85,7 +85,7 @@ pub fn weightedReservoirSample(
         const u = random.float(f64);
         const key = std.math.pow(f64, u, 1.0 / weight);
 
-        try items.append(.{ .element = element, .key = key });
+        try items.append(allocator, .{ .element = element, .key = key });
     }
 
     // Sort by key descending and take top k
@@ -122,8 +122,8 @@ pub fn combineReservoirs(
     if (reservoirs.len != stream_sizes.len) return error.LengthMismatch;
     if (k == 0) return try allocator.alloc(T, 0);
 
-    var combined = std.ArrayList(T).init(allocator);
-    defer combined.deinit();
+    var combined: std.ArrayList(T) = .empty;
+    defer combined.deinit(allocator);
 
     // Collect all elements from all reservoirs
     var total_size: usize = 0;
@@ -135,7 +135,7 @@ pub fn combineReservoirs(
     for (reservoirs, stream_sizes) |reservoir, _| {
         for (reservoir) |element| {
             if (combined.items.len < k) {
-                try combined.append(element);
+                try combined.append(allocator, element);
             } else {
                 // Replace with probability proportional to stream size
                 const j = random.intRangeLessThan(usize, 0, total_size);
@@ -146,7 +146,7 @@ pub fn combineReservoirs(
         }
     }
 
-    return try combined.toOwnedSlice();
+    return try combined.toOwnedSlice(allocator);
 }
 
 test "reservoir: basic sampling k=3" {
@@ -231,14 +231,14 @@ test "reservoir: single element stream" {
 
 test "reservoir: distribution test" {
     // Test that each element has roughly equal probability of being selected
-    const prng = std.Random.DefaultPrng.init(12345);
+    var prng = std.Random.DefaultPrng.init(12345);
     const random = prng.random();
 
     const stream = [_]usize{ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
     const k = 3;
     const trials = 1000;
 
-    var selection_counts = [_]usize{0} ** 10;
+    var selection_counts: [10]usize = @splat(0);
 
     var trial: usize = 0;
     while (trial < trials) : (trial += 1) {
@@ -260,7 +260,7 @@ test "reservoir: distribution test" {
 }
 
 test "reservoir: large stream" {
-    const prng = std.Random.DefaultPrng.init(777);
+    var prng = std.Random.DefaultPrng.init(777);
     const random = prng.random();
 
     const stream = try testing.allocator.alloc(usize, 10000);

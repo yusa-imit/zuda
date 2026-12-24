@@ -31,8 +31,11 @@ const math = std.math;
 ///
 /// Example:
 /// ```zig
+/// fn compareI32(_: void, a: i32, b: i32) std.math.Order {
+///     return std.math.order(a, b);
+/// }
 /// const arr = [_]i32{ 1, 3, 5, 7, 9, 11, 13, 15 };
-/// const idx = fibonacciSearch(i32, &arr, 7, {}, std.sort.asc(i32));
+/// const idx = fibonacciSearch(i32, &arr, 7, {}, compareI32);
 /// // idx == 3
 /// ```
 pub fn fibonacciSearch(
@@ -121,60 +124,78 @@ fn fibonacci(k: usize) usize {
 
 const testing = std.testing;
 
+/// Three-way ascending comparator in the shape the search functions take.
+fn ascOrder(comptime T: type) fn (void, T, T) math.Order {
+    return struct {
+        fn order(_: void, a: T, b: T) math.Order {
+            return math.order(a, b);
+        }
+    }.order;
+}
+
+/// Three-way descending comparator in the shape the search functions take.
+fn descOrder(comptime T: type) fn (void, T, T) math.Order {
+    return struct {
+        fn order(_: void, a: T, b: T) math.Order {
+            return math.order(b, a);
+        }
+    }.order;
+}
+
 test "fibonacciSearch: basic functionality" {
     const arr = [_]i32{ 1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21 };
 
     // Found cases
-    try testing.expectEqual(@as(?usize, 0), fibonacciSearch(i32, &arr, 1, {}, std.sort.asc(i32)));
-    try testing.expectEqual(@as(?usize, 3), fibonacciSearch(i32, &arr, 7, {}, std.sort.asc(i32)));
-    try testing.expectEqual(@as(?usize, 5), fibonacciSearch(i32, &arr, 11, {}, std.sort.asc(i32)));
-    try testing.expectEqual(@as(?usize, 10), fibonacciSearch(i32, &arr, 21, {}, std.sort.asc(i32)));
+    try testing.expectEqual(@as(?usize, 0), fibonacciSearch(i32, &arr, 1, {}, ascOrder(i32)));
+    try testing.expectEqual(@as(?usize, 3), fibonacciSearch(i32, &arr, 7, {}, ascOrder(i32)));
+    try testing.expectEqual(@as(?usize, 5), fibonacciSearch(i32, &arr, 11, {}, ascOrder(i32)));
+    try testing.expectEqual(@as(?usize, 10), fibonacciSearch(i32, &arr, 21, {}, ascOrder(i32)));
 
     // Not found cases
-    try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, &arr, 0, {}, std.sort.asc(i32)));
-    try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, &arr, 8, {}, std.sort.asc(i32)));
-    try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, &arr, 22, {}, std.sort.asc(i32)));
+    try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, &arr, 0, {}, ascOrder(i32)));
+    try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, &arr, 8, {}, ascOrder(i32)));
+    try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, &arr, 22, {}, ascOrder(i32)));
 }
 
 test "fibonacciSearch: edge cases" {
     // Empty array
     const empty = [_]i32{};
-    try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, &empty, 5, {}, std.sort.asc(i32)));
+    try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, &empty, 5, {}, ascOrder(i32)));
 
     // Single element - found
     const single = [_]i32{42};
-    try testing.expectEqual(@as(?usize, 0), fibonacciSearch(i32, &single, 42, {}, std.sort.asc(i32)));
+    try testing.expectEqual(@as(?usize, 0), fibonacciSearch(i32, &single, 42, {}, ascOrder(i32)));
 
     // Single element - not found
-    try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, &single, 10, {}, std.sort.asc(i32)));
+    try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, &single, 10, {}, ascOrder(i32)));
 
     // Two elements
     const two = [_]i32{ 1, 2 };
-    try testing.expectEqual(@as(?usize, 0), fibonacciSearch(i32, &two, 1, {}, std.sort.asc(i32)));
-    try testing.expectEqual(@as(?usize, 1), fibonacciSearch(i32, &two, 2, {}, std.sort.asc(i32)));
-    try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, &two, 3, {}, std.sort.asc(i32)));
+    try testing.expectEqual(@as(?usize, 0), fibonacciSearch(i32, &two, 1, {}, ascOrder(i32)));
+    try testing.expectEqual(@as(?usize, 1), fibonacciSearch(i32, &two, 2, {}, ascOrder(i32)));
+    try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, &two, 3, {}, ascOrder(i32)));
 }
 
 test "fibonacciSearch: Fibonacci-sized arrays" {
     // Array of size 8 (Fibonacci number)
     const fib8 = [_]i32{ 1, 2, 3, 4, 5, 6, 7, 8 };
-    try testing.expectEqual(@as(?usize, 0), fibonacciSearch(i32, &fib8, 1, {}, std.sort.asc(i32)));
-    try testing.expectEqual(@as(?usize, 4), fibonacciSearch(i32, &fib8, 5, {}, std.sort.asc(i32)));
-    try testing.expectEqual(@as(?usize, 7), fibonacciSearch(i32, &fib8, 8, {}, std.sort.asc(i32)));
-    try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, &fib8, 9, {}, std.sort.asc(i32)));
+    try testing.expectEqual(@as(?usize, 0), fibonacciSearch(i32, &fib8, 1, {}, ascOrder(i32)));
+    try testing.expectEqual(@as(?usize, 4), fibonacciSearch(i32, &fib8, 5, {}, ascOrder(i32)));
+    try testing.expectEqual(@as(?usize, 7), fibonacciSearch(i32, &fib8, 8, {}, ascOrder(i32)));
+    try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, &fib8, 9, {}, ascOrder(i32)));
 
     // Array of size 13 (Fibonacci number)
     const fib13 = [_]i32{ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 };
-    try testing.expectEqual(@as(?usize, 0), fibonacciSearch(i32, &fib13, 1, {}, std.sort.asc(i32)));
-    try testing.expectEqual(@as(?usize, 6), fibonacciSearch(i32, &fib13, 7, {}, std.sort.asc(i32)));
-    try testing.expectEqual(@as(?usize, 12), fibonacciSearch(i32, &fib13, 13, {}, std.sort.asc(i32)));
+    try testing.expectEqual(@as(?usize, 0), fibonacciSearch(i32, &fib13, 1, {}, ascOrder(i32)));
+    try testing.expectEqual(@as(?usize, 6), fibonacciSearch(i32, &fib13, 7, {}, ascOrder(i32)));
+    try testing.expectEqual(@as(?usize, 12), fibonacciSearch(i32, &fib13, 13, {}, ascOrder(i32)));
 }
 
 test "fibonacciSearch: duplicates" {
     const arr = [_]i32{ 1, 2, 2, 2, 3, 4, 5 };
 
     // Should find one of the duplicates
-    const idx = fibonacciSearch(i32, &arr, 2, {}, std.sort.asc(i32)).?;
+    const idx = fibonacciSearch(i32, &arr, 2, {}, ascOrder(i32)).?;
     try testing.expect(idx >= 1 and idx <= 3);
     try testing.expectEqual(@as(i32, 2), arr[idx]);
 }
@@ -186,33 +207,33 @@ test "fibonacciSearch: large array" {
     }
 
     // Test various positions
-    try testing.expectEqual(@as(?usize, 0), fibonacciSearch(i32, &arr, 0, {}, std.sort.asc(i32)));
-    try testing.expectEqual(@as(?usize, 50), fibonacciSearch(i32, &arr, 100, {}, std.sort.asc(i32)));
-    try testing.expectEqual(@as(?usize, 5000), fibonacciSearch(i32, &arr, 10000, {}, std.sort.asc(i32)));
-    try testing.expectEqual(@as(?usize, 9999), fibonacciSearch(i32, &arr, 19998, {}, std.sort.asc(i32)));
+    try testing.expectEqual(@as(?usize, 0), fibonacciSearch(i32, &arr, 0, {}, ascOrder(i32)));
+    try testing.expectEqual(@as(?usize, 50), fibonacciSearch(i32, &arr, 100, {}, ascOrder(i32)));
+    try testing.expectEqual(@as(?usize, 5000), fibonacciSearch(i32, &arr, 10000, {}, ascOrder(i32)));
+    try testing.expectEqual(@as(?usize, 9999), fibonacciSearch(i32, &arr, 19998, {}, ascOrder(i32)));
 
     // Not found (odd numbers)
-    try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, &arr, 1, {}, std.sort.asc(i32)));
-    try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, &arr, 101, {}, std.sort.asc(i32)));
+    try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, &arr, 1, {}, ascOrder(i32)));
+    try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, &arr, 101, {}, ascOrder(i32)));
 }
 
 test "fibonacciSearch: descending order" {
     const arr = [_]i32{ 20, 18, 15, 12, 10, 8, 5, 3, 1 };
 
-    try testing.expectEqual(@as(?usize, 0), fibonacciSearch(i32, &arr, 20, {}, std.sort.desc(i32)));
-    try testing.expectEqual(@as(?usize, 4), fibonacciSearch(i32, &arr, 10, {}, std.sort.desc(i32)));
-    try testing.expectEqual(@as(?usize, 8), fibonacciSearch(i32, &arr, 1, {}, std.sort.desc(i32)));
+    try testing.expectEqual(@as(?usize, 0), fibonacciSearch(i32, &arr, 20, {}, descOrder(i32)));
+    try testing.expectEqual(@as(?usize, 4), fibonacciSearch(i32, &arr, 10, {}, descOrder(i32)));
+    try testing.expectEqual(@as(?usize, 8), fibonacciSearch(i32, &arr, 1, {}, descOrder(i32)));
 
-    try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, &arr, 0, {}, std.sort.desc(i32)));
-    try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, &arr, 21, {}, std.sort.desc(i32)));
+    try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, &arr, 0, {}, descOrder(i32)));
+    try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, &arr, 21, {}, descOrder(i32)));
 }
 
 test "fibonacciSearch: float type" {
     const arr = [_]f64{ -5.5, -2.3, 0.0, 1.1, 3.14, 7.5, 10.0 };
 
-    try testing.expectEqual(@as(?usize, 2), fibonacciSearch(f64, &arr, 0.0, {}, std.sort.asc(f64)));
-    try testing.expectEqual(@as(?usize, 4), fibonacciSearch(f64, &arr, 3.14, {}, std.sort.asc(f64)));
-    try testing.expectEqual(@as(?usize, null), fibonacciSearch(f64, &arr, 2.0, {}, std.sort.asc(f64)));
+    try testing.expectEqual(@as(?usize, 2), fibonacciSearch(f64, &arr, 0.0, {}, ascOrder(f64)));
+    try testing.expectEqual(@as(?usize, 4), fibonacciSearch(f64, &arr, 3.14, {}, ascOrder(f64)));
+    try testing.expectEqual(@as(?usize, null), fibonacciSearch(f64, &arr, 2.0, {}, ascOrder(f64)));
 }
 
 test "fibonacciSearch: comparison with binary search behavior" {
@@ -220,7 +241,7 @@ test "fibonacciSearch: comparison with binary search behavior" {
 
     // Both should find the same elements
     for (arr) |val| {
-        const result = fibonacciSearch(i32, &arr, val, {}, std.sort.asc(i32));
+        const result = fibonacciSearch(i32, &arr, val, {}, ascOrder(i32));
         try testing.expect(result != null);
         try testing.expectEqual(val, arr[result.?]);
     }
@@ -228,7 +249,7 @@ test "fibonacciSearch: comparison with binary search behavior" {
     // Both should fail to find the same non-existent elements
     const not_found = [_]i32{ 0, 2, 4, 6, 8, 10, 30 };
     for (not_found) |val| {
-        try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, &arr, val, {}, std.sort.asc(i32)));
+        try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, &arr, val, {}, ascOrder(i32)));
     }
 }
 
@@ -261,12 +282,12 @@ test "fibonacciSearch: stress test with various array sizes" {
 
         // Test finding each element
         for (arr, 0..) |val, expected_idx| {
-            const result = fibonacciSearch(i32, arr, val, {}, std.sort.asc(i32));
+            const result = fibonacciSearch(i32, arr, val, {}, ascOrder(i32));
             try testing.expectEqual(@as(?usize, expected_idx), result);
         }
 
         // Test not found
-        try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, arr, -1, {}, std.sort.asc(i32)));
-        try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, arr, @intCast(size), {}, std.sort.asc(i32)));
+        try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, arr, -1, {}, ascOrder(i32)));
+        try testing.expectEqual(@as(?usize, null), fibonacciSearch(i32, arr, @intCast(size), {}, ascOrder(i32)));
     }
 }

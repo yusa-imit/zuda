@@ -44,7 +44,7 @@ pub fn maxFlow(comptime T: type, allocator: Allocator, capacity: []const []const
     // While there exists an augmenting path (using BFS)
     while (try bfs(T, allocator, residual, source, sink, parent)) {
         // Find bottleneck capacity along the path
-        var path_flow: T = std.math.maxInt(T);
+        var path_flow: T = if (@typeInfo(T) == .int) std.math.maxInt(T) else std.math.inf(T);
         var v = sink;
         while (parent[v]) |u| {
             path_flow = @min(path_flow, residual[u][v]);
@@ -73,10 +73,10 @@ fn bfs(comptime T: type, allocator: Allocator, residual: [][]T, source: usize, s
     @memset(visited, false);
     for (parent) |*p| p.* = null;
 
-    var queue = std.ArrayList(usize).init(allocator);
-    defer queue.deinit();
+    var queue: std.ArrayList(usize) = .empty;
+    defer queue.deinit(allocator);
 
-    try queue.append(source);
+    try queue.append(allocator, source);
     visited[source] = true;
 
     var read_idx: usize = 0;
@@ -87,7 +87,7 @@ fn bfs(comptime T: type, allocator: Allocator, residual: [][]T, source: usize, s
             if (!visited[v] and cap > 0) {
                 visited[v] = true;
                 parent[v] = u;
-                try queue.append(v);
+                try queue.append(allocator, v);
 
                 if (v == sink) return true; // Early exit when sink reached
             }
@@ -122,7 +122,7 @@ pub fn getFlowMatrix(comptime T: type, allocator: Allocator, capacity: []const [
     defer allocator.free(parent);
 
     while (try bfs(T, allocator, residual, source, sink, parent)) {
-        var path_flow: T = std.math.maxInt(T);
+        var path_flow: T = if (@typeInfo(T) == .int) std.math.maxInt(T) else std.math.inf(T);
         var v = sink;
         while (parent[v]) |u| {
             path_flow = @min(path_flow, residual[u][v]);

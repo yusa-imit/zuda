@@ -41,6 +41,8 @@ const testing = std.testing;
 
 /// C51 configuration
 pub const Config = struct {
+    /// Seeds the weight initialisation, exploration and replay sampling PRNG (ADR 0001 D1).
+    seed: u64,
     state_dim: usize,
     action_dim: usize,
     hidden_dim: usize = 64,
@@ -122,6 +124,9 @@ pub fn C51(comptime T: type) type {
         // Training step counter
         step: usize,
 
+        // Draws initial weights, exploration steps and replay batches
+        prng: std.Random.DefaultPrng,
+
         /// Initialize C51 agent
         ///
         /// Time: O(state_dim × hidden_dim + hidden_dim × action_dim × num_atoms)
@@ -155,13 +160,14 @@ pub fn C51(comptime T: type) type {
             const support = try allocator.alloc(T, config.num_atoms);
             errdefer allocator.free(support);
 
+            var prng = std.Random.DefaultPrng.init(config.seed);
             // Xavier initialization
             const xavier_w1 = @sqrt(@as(T, 2.0) / @as(T, @floatFromInt(config.state_dim + config.hidden_dim)));
-            for (w1) |*w| w.* = (std.crypto.random.float(T) - 0.5) * 2 * xavier_w1;
+            for (w1) |*w| w.* = (prng.random().float(T) - 0.5) * 2 * xavier_w1;
             @memset(b1, 0);
 
             const xavier_w2 = @sqrt(@as(T, 2.0) / @as(T, @floatFromInt(config.hidden_dim + config.action_dim * config.num_atoms)));
-            for (w2) |*w| w.* = (std.crypto.random.float(T) - 0.5) * 2 * xavier_w2;
+            for (w2) |*w| w.* = (prng.random().float(T) - 0.5) * 2 * xavier_w2;
             @memset(b2, 0);
 
             // Copy to target network
@@ -188,10 +194,11 @@ pub fn C51(comptime T: type) type {
                 .target_w2 = target_w2,
                 .target_b2 = target_b2,
                 .support = support,
-                .buffer = std.ArrayList(Experience(T)).init(allocator),
+                .buffer = .empty,
                 .buffer_idx = 0,
                 .epsilon = @floatCast(config.epsilon_start),
                 .step = 0,
+                .prng = prng,
             };
         }
 
@@ -213,7 +220,7 @@ pub fn C51(comptime T: type) type {
                 self.allocator.free(exp.state);
                 self.allocator.free(exp.next_state);
             }
-            self.buffer.deinit();
+            self.buffer.deinit(self.allocator);
         }
 
         /// Select action using epsilon-greedy with distributional Q-values
@@ -222,8 +229,9 @@ pub fn C51(comptime T: type) type {
         /// Space: O(hidden_dim + action_dim × num_atoms)
         pub fn selectAction(self: *Self, state: []const T) !usize {
             // Epsilon-greedy
-            if (std.crypto.random.float(T) < self.epsilon) {
-                return std.crypto.random.intRangeLessThan(usize, 0, self.config.action_dim);
+            const random = self.prng.random();
+            if (random.float(T) < self.epsilon) {
+                return random.intRangeLessThan(usize, 0, self.config.action_dim);
             }
 
             return try self.greedyAction(state);
@@ -336,7 +344,7 @@ pub fn C51(comptime T: type) type {
             };
 
             if (self.buffer.items.len < self.config.buffer_capacity) {
-                try self.buffer.append(exp);
+                try self.buffer.append(self.allocator, exp);
             } else {
                 // Overwrite oldest
                 self.allocator.free(self.buffer.items[self.buffer_idx].state);
@@ -360,7 +368,7 @@ pub fn C51(comptime T: type) type {
             defer self.allocator.free(batch_indices);
 
             for (batch_indices) |*idx| {
-                idx.* = std.crypto.random.intRangeLessThan(usize, 0, self.buffer.items.len);
+                idx.* = self.prng.random().intRangeLessThan(usize, 0, self.buffer.items.len);
             }
 
             // Compute target distributions using projection
@@ -459,6 +467,7 @@ pub fn C51(comptime T: type) type {
 // Tests
 test "C51: initialization" {
     const config = Config{
+        .seed = 1,
         .state_dim = 4,
         .action_dim = 2,
         .hidden_dim = 8,
@@ -476,6 +485,7 @@ test "C51: initialization" {
 
 test "C51: categorical support" {
     const config = Config{
+        .seed = 1,
         .state_dim = 4,
         .action_dim = 2,
         .num_atoms = 5,
@@ -496,6 +506,7 @@ test "C51: categorical support" {
 
 test "C51: action selection" {
     const config = Config{
+        .seed = 1,
         .state_dim = 4,
         .action_dim = 2,
         .num_atoms = 11,
@@ -511,6 +522,7 @@ test "C51: action selection" {
 
 test "C51: greedy action" {
     const config = Config{
+        .seed = 1,
         .state_dim = 2,
         .action_dim = 2,
         .num_atoms = 11,
@@ -530,6 +542,7 @@ test "C51: greedy action" {
 
 test "C51: experience storage" {
     const config = Config{
+        .seed = 1,
         .state_dim = 2,
         .action_dim = 2,
         .buffer_capacity = 5,
@@ -547,6 +560,7 @@ test "C51: experience storage" {
 
 test "C51: circular buffer overflow" {
     const config = Config{
+        .seed = 1,
         .state_dim = 2,
         .action_dim = 2,
         .buffer_capacity = 3,
@@ -568,6 +582,7 @@ test "C51: circular buffer overflow" {
 
 test "C51: training requirements" {
     const config = Config{
+        .seed = 1,
         .state_dim = 2,
         .action_dim = 2,
         .batch_size = 4,
@@ -593,6 +608,7 @@ test "C51: training requirements" {
 
 test "C51: probability distribution output" {
     const config = Config{
+        .seed = 1,
         .state_dim = 2,
         .action_dim = 2,
         .num_atoms = 5,
@@ -621,6 +637,7 @@ test "C51: probability distribution output" {
 
 test "C51: terminal states" {
     const config = Config{
+        .seed = 1,
         .state_dim = 2,
         .action_dim = 2,
         .batch_size = 2,
@@ -640,6 +657,7 @@ test "C51: terminal states" {
 
 test "C51: target network updates" {
     const config = Config{
+        .seed = 1,
         .state_dim = 2,
         .action_dim = 2,
         .target_update_freq = 2,
@@ -671,6 +689,7 @@ test "C51: target network updates" {
 
 test "C51: reset" {
     const config = Config{
+        .seed = 1,
         .state_dim = 2,
         .action_dim = 2,
         .epsilon_start = 0.5,
@@ -689,6 +708,7 @@ test "C51: reset" {
 
 test "C51: f64 support" {
     const config = Config{
+        .seed = 1,
         .state_dim = 2,
         .action_dim = 2,
         .num_atoms = 11,
@@ -704,6 +724,7 @@ test "C51: f64 support" {
 
 test "C51: large state-action space" {
     const config = Config{
+        .seed = 1,
         .state_dim = 20,
         .action_dim = 5,
         .hidden_dim = 32,
@@ -725,18 +746,21 @@ test "C51: large state-action space" {
 
 test "C51: config validation" {
     const valid_config = Config{
+        .seed = 1,
         .state_dim = 4,
         .action_dim = 2,
     };
     try valid_config.validate();
 
     const invalid_state = Config{
+        .seed = 1,
         .state_dim = 0,
         .action_dim = 2,
     };
     try testing.expectError(error.InvalidStateDim, invalid_state.validate());
 
     const invalid_atoms = Config{
+        .seed = 1,
         .state_dim = 4,
         .action_dim = 2,
         .num_atoms = 0,
@@ -744,6 +768,7 @@ test "C51: config validation" {
     try testing.expectError(error.InvalidNumAtoms, invalid_atoms.validate());
 
     const invalid_range = Config{
+        .seed = 1,
         .state_dim = 4,
         .action_dim = 2,
         .v_min = 10.0,
@@ -754,6 +779,7 @@ test "C51: config validation" {
 
 test "C51: memory safety" {
     const config = Config{
+        .seed = 1,
         .state_dim = 4,
         .action_dim = 2,
         .buffer_capacity = 10,

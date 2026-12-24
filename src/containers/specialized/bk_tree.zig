@@ -159,7 +159,7 @@ pub fn BKTree(
         /// Search for all values within a given distance tolerance.
         /// Time: O(log n) average for small tolerance | Space: O(k) where k = result count
         pub fn search(self: *const Self, query: T, tolerance: usize) !Iterator {
-            var results: std.ArrayList(SearchResult) = .{};
+            var results: std.ArrayList(SearchResult) = .empty;
             errdefer results.deinit(self.allocator);
 
             if (self.root) |root| {
@@ -348,7 +348,7 @@ test "BKTree - spell checking use case" {
     var iter = try tree.search("aple", 1);
     defer iter.deinit(testing.allocator);
 
-    var suggestions: std.ArrayList([]const u8) = .{};
+    var suggestions: std.ArrayList([]const u8) = .empty;
     defer suggestions.deinit(testing.allocator);
 
     while (iter.next()) |result| {
@@ -521,7 +521,7 @@ test "BKTree - multiple results at different distances" {
     defer iter.deinit(testing.allocator);
 
     var distance_counts = [2]usize{ 0, 0 }; // counts for distance 0 and 1
-    var found_values: std.ArrayList([]const u8) = .{};
+    var found_values: std.ArrayList([]const u8) = .empty;
     defer found_values.deinit(testing.allocator);
 
     while (iter.next()) |result| {

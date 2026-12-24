@@ -85,7 +85,7 @@ pub fn modInverse(comptime T: type, a: T, m: T) !T {
     if (m <= 1) return error.InvalidModulus;
 
     // Convert to signed type for extended GCD
-    const SignedT = std.meta.Int(.signed, @typeInfo(T).int.bits);
+    const SignedT = @Int(.signed, @typeInfo(T).int.bits);
     const a_signed: SignedT = @intCast(a);
     const m_signed: SignedT = @intCast(m);
 

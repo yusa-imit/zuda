@@ -88,7 +88,6 @@
 /// - Spell checking and correction
 /// - File path matching
 /// - Palindrome detection
-
 pub const kmp = @import("string/kmp.zig");
 pub const boyer_moore = @import("string/boyer_moore.zig");
 pub const rabin_karp = @import("string/rabin_karp.zig");
@@ -114,13 +113,11 @@ pub const kmpSearch = kmp.search;
 pub const kmpSearchAll = kmp.searchAll;
 pub const boyerMooreSearch = boyer_moore.search;
 pub const boyerMooreSearchAll = boyer_moore.searchAll;
-pub const rabinKarpSearch = rabin_karp.search;
-pub const rabinKarpSearchAll = rabin_karp.searchAll;
-pub const ahoCorasickBuild = aho_corasick.build;
-pub const ahoCorasickSearch = aho_corasick.search;
-pub const zAlgorithm = z_algorithm.zAlgorithm;
-pub const zSearch = z_algorithm.search;
-pub const globMatch = glob_match.globMatch;
+pub const RabinKarp = rabin_karp.RabinKarp;
+pub const AhoCorasick = aho_corasick.AhoCorasick;
+pub const AhoCorasickASCII = aho_corasick.AhoCorasickASCII;
+pub const ZAlgorithm = z_algorithm.ZAlgorithm;
+pub const globMatch = glob_match.match;
 pub const longestPalindromicSubstring = manacher.longestPalindromicSubstring;
 pub const longestPalindromeLength = manacher.longestPalindromeLength;
 pub const countPalindromes = manacher.countPalindromes;

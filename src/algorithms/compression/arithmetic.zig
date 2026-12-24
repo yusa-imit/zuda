@@ -51,7 +51,7 @@ pub const FrequencyTable = struct {
     /// Time: O(n + k) where n = data length, k = alphabet size (256)
     /// Space: O(k)
     pub fn init(data: []const u8) FrequencyTable {
-        var counts = [_]u32{0} ** 256;
+        var counts: [256]u32 = @splat(0);
 
         // Count frequencies
         for (data) |byte| {

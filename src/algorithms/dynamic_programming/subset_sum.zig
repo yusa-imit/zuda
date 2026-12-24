@@ -15,7 +15,6 @@ const Allocator = std.mem.Allocator;
 /// - Financial planning (meeting exact budget targets)
 ///
 /// Reference: Cormen et al., "Introduction to Algorithms" (2009), Section 35.5
-
 /// Check if a subset exists that sums to the target value.
 ///
 /// Uses bottom-up dynamic programming with O(n*target) time and O(target) space.
@@ -82,14 +81,14 @@ pub fn canPartition(comptime T: type, allocator: Allocator, set: []const T, targ
 /// ```zig
 /// const set = [_]i32{3, 34, 4, 12, 5, 2};
 /// const subset = try findSubset(i32, allocator, &set, 9);
-/// defer subset.deinit();
+/// defer subset.deinit(allocator);
 /// // Returns indices like [0, 2, 5] for subset {3, 4, 2}
 /// ```
 pub fn findSubset(comptime T: type, allocator: Allocator, set: []const T, target: T) !?std.ArrayList(usize) {
     if (set.len == 0) return null;
     if (target < 0) return null;
     if (target == 0) {
-        return std.ArrayList(usize).init(allocator); // Empty subset
+        return std.ArrayList(usize).empty; // Empty subset
     }
 
     const n = set.len;
@@ -139,8 +138,8 @@ pub fn findSubset(comptime T: type, allocator: Allocator, set: []const T, target
     }
 
     // Backtrack to find the subset
-    var result = std.ArrayList(usize).init(allocator);
-    errdefer result.deinit();
+    var result: std.ArrayList(usize) = .empty;
+    errdefer result.deinit(allocator);
 
     var i = n;
     var j = target_usize;
@@ -148,7 +147,7 @@ pub fn findSubset(comptime T: type, allocator: Allocator, set: []const T, target
     while (i > 0 and j > 0) {
         // If dp[i][j] != dp[i-1][j], then set[i-1] is included
         if (dp[i][j] and !dp[i - 1][j]) {
-            try result.append(i - 1); // Add index to result
+            try result.append(allocator, i - 1); // Add index to result
             const num = set[i - 1];
             const num_usize = @as(usize, @intCast(num));
             j -= num_usize;
@@ -352,11 +351,11 @@ test "findSubset: basic reconstruction" {
     const allocator = std.testing.allocator;
     const set = [_]i32{ 3, 34, 4, 12, 5, 2 };
 
-    const subset = (try findSubset(i32, allocator, &set, 9)) orelse {
+    var subset = (try findSubset(i32, allocator, &set, 9)) orelse {
         try std.testing.expect(false); // Should find a subset
         return;
     };
-    defer subset.deinit();
+    defer subset.deinit(allocator);
 
     // Verify sum equals target
     var sum: i32 = 0;
@@ -378,11 +377,11 @@ test "findSubset: empty subset for target 0" {
     const allocator = std.testing.allocator;
     const set = [_]i32{ 1, 2, 3 };
 
-    const subset = (try findSubset(i32, allocator, &set, 0)) orelse {
+    var subset = (try findSubset(i32, allocator, &set, 0)) orelse {
         try std.testing.expect(false);
         return;
     };
-    defer subset.deinit();
+    defer subset.deinit(allocator);
 
     try std.testing.expectEqual(@as(usize, 0), subset.items.len);
 }
@@ -475,7 +474,7 @@ test "minSubsetSumDiff: single element" {
 
 test "canPartition: large dataset" {
     const allocator = std.testing.allocator;
-    var set = [_]i32{0} ** 50;
+    var set: [50]i32 = @splat(0);
 
     // Fill with values 1 to 50
     for (0..50) |i| {
@@ -491,11 +490,11 @@ test "findSubset: large target" {
     const allocator = std.testing.allocator;
     const set = [_]i32{ 10, 20, 30, 40, 50, 100 };
 
-    const subset = (try findSubset(i32, allocator, &set, 150)) orelse {
+    var subset = (try findSubset(i32, allocator, &set, 150)) orelse {
         try std.testing.expect(false);
         return;
     };
-    defer subset.deinit();
+    defer subset.deinit(allocator);
 
     var sum: i32 = 0;
     for (subset.items) |idx| {
@@ -514,8 +513,8 @@ test "subset sum: memory safety" {
     _ = try canPartitionEqual(i32, allocator, &set);
     _ = try minSubsetSumDiff(i32, allocator, &set);
 
-    const subset = try findSubset(i32, allocator, &set, 7);
-    if (subset) |s| {
-        s.deinit();
+    var subset = try findSubset(i32, allocator, &set, 7);
+    if (subset) |*s| {
+        s.deinit(allocator);
     }
 }

@@ -154,9 +154,9 @@ pub fn RTree(
                 node.* = .{
                     .node_type = .leaf,
                     .bbox = bbox,
-                    .children = .{},
+                    .children = .empty,
                 };
-                try node.children.append(self.allocator,.{ .leaf_entry = entry });
+                try node.children.append(self.allocator, .{ .leaf_entry = entry });
                 self.root = node;
                 self.count_val = 1;
                 return;
@@ -170,10 +170,10 @@ pub fn RTree(
                 new_root.* = .{
                     .node_type = .internal,
                     .bbox = undefined,
-                    .children = .{},
+                    .children = .empty,
                 };
-                try new_root.children.append(self.allocator,.{ .internal_child = self.root.? });
-                try new_root.children.append(self.allocator,.{ .internal_child = split });
+                try new_root.children.append(self.allocator, .{ .internal_child = self.root.? });
+                try new_root.children.append(self.allocator, .{ .internal_child = split });
                 new_root.updateBBox();
                 self.root = new_root;
             }
@@ -184,7 +184,7 @@ pub fn RTree(
         fn insertRecursive(self: *Self, node: *Node, entry: Entry) !InsertResult {
             if (node.node_type == .leaf) {
                 // Insert into leaf
-                try node.children.append(self.allocator,.{ .leaf_entry = entry });
+                try node.children.append(self.allocator, .{ .leaf_entry = entry });
                 node.updateBBox();
 
                 if (node.children.items.len > M) {
@@ -202,7 +202,7 @@ pub fn RTree(
 
             if (result.split_node) |split| {
                 // Child split — add new child
-                try node.children.append(self.allocator,.{ .internal_child = split });
+                try node.children.append(self.allocator, .{ .internal_child = split });
 
                 if (node.children.items.len > M) {
                     // Split internal node
@@ -252,7 +252,7 @@ pub fn RTree(
             new_node.* = .{
                 .node_type = node.node_type,
                 .bbox = undefined,
-                .children = .{},
+                .children = .empty,
             };
 
             // Copy all children to temporary list
@@ -350,7 +350,7 @@ pub fn RTree(
         /// Search for all entries whose bounding boxes overlap with the query box
         /// Time: O(log n + k) where k is result size | Space: O(k)
         pub fn search(self: *const Self, allocator: Allocator, query: BBox) !std.ArrayList(Data) {
-            var results: std.ArrayList(Data) = .{};
+            var results: std.ArrayList(Data) = .empty;
             errdefer results.deinit(allocator);
 
             if (self.root) |root| {
@@ -367,7 +367,7 @@ pub fn RTree(
                 for (node.children.items) |child| {
                     const entry = child.leaf_entry;
                     if (entry.bbox.overlaps(query)) {
-                        try results.append(allocator,entry.data);
+                        try results.append(allocator, entry.data);
                     }
                 }
             } else {
@@ -453,7 +453,7 @@ pub fn RTree(
                         var i = node.children.items.len;
                         while (i > 0) {
                             i -= 1;
-                            self.stack.append(self.allocator,node.children.items[i].internal_child) catch return null;
+                            self.stack.append(self.allocator, node.children.items[i].internal_child) catch return null;
                         }
                     }
                 }
@@ -471,9 +471,9 @@ pub fn RTree(
         /// Create an iterator over all entries
         /// Time: O(1) | Space: O(log n) for stack
         pub fn iterator(self: *const Self) !Iterator {
-            var stack: std.ArrayList(*Node) = .{};
+            var stack: std.ArrayList(*Node) = .empty;
             if (self.root) |root| {
-                try stack.append(self.allocator,root);
+                try stack.append(self.allocator, root);
             }
             return Iterator{
                 .stack = stack,
@@ -688,10 +688,10 @@ test "RTree: 2D rectangle search" {
     // Should find rectangles 2 and 3 (overlapping with query)
     try testing.expect(results.items.len >= 2);
 
-    var found_ids: std.ArrayList(u32) = .{};
+    var found_ids: std.ArrayList(u32) = .empty;
     defer found_ids.deinit(testing.allocator);
     for (results.items) |r| {
-        try found_ids.append(testing.allocator,r.id);
+        try found_ids.append(testing.allocator, r.id);
     }
 
     try testing.expect(std.mem.containsAtLeast(u32, found_ids.items, 1, &[_]u32{2}));

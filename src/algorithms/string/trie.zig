@@ -44,7 +44,7 @@ pub const TrieNode = struct {
     pub fn init(allocator: Allocator) !*TrieNode {
         const node = try allocator.create(TrieNode);
         node.* = TrieNode{
-            .children = [_]?*TrieNode{null} ** 26,
+            .children = @splat(null),
             .is_end_of_word = false,
             .count = 0,
             .allocator = allocator,

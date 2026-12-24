@@ -1143,7 +1143,8 @@ pub fn CuckooFilter() type
 ```
 
 **Key Methods**:
-- `init(allocator: Allocator, capacity: usize) !Self` - O(n)
+- `init(allocator: Allocator, num_buckets: usize, ctx: Context, options: Options) !Self` - O(n);
+  `options.seed` picks which fingerprint a full bucket evicts
 - `insert(item: []const u8) !void` - O(1) amortized
 - `contains(item: []const u8) bool` - O(1)
 - `remove(item: []const u8) bool` - O(1)

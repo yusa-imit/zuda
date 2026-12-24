@@ -202,7 +202,7 @@ pub fn PCA(comptime T: type) type {
                 errdefer self.allocator.free(eigenvec);
 
                 // Initialize with random vector
-                var prng = std.rand.DefaultPrng.init(42 + k);
+                var prng = std.Random.DefaultPrng.init(42 + k);
                 const rand = prng.random();
                 for (eigenvec) |*val| {
                     val.* = rand.float(T) * 2 - 1; // [-1, 1]
@@ -692,7 +692,7 @@ test "PCA: large dataset" {
         allocator.free(data);
     }
 
-    var prng = std.rand.DefaultPrng.init(12345);
+    var prng = std.Random.DefaultPrng.init(12345);
     const rand = prng.random();
 
     for (data) |*row| {

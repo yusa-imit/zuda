@@ -26,9 +26,18 @@ const std = @import("std");
 /// ```
 pub fn linearSearch(comptime T: type, arr: []const T, target: T) ?usize {
     for (arr, 0..) |item, i| {
-        if (item == target) return i;
+        if (itemEql(T, item, target)) return i;
     }
     return null;
+}
+
+/// Equality for `linearSearch`: slices compare by content, everything else with `==`.
+fn itemEql(comptime T: type, a: T, b: T) bool {
+    const info = @typeInfo(T);
+    if (info == .pointer and info.pointer.size == .slice) {
+        return std.mem.eql(info.pointer.child, a, b);
+    }
+    return a == b;
 }
 
 /// Performs linear search with a custom comparison function.
@@ -118,22 +127,22 @@ pub fn linearSearchLast(comptime T: type, arr: []const T, target: T) ?usize {
 /// Time: O(n) | Space: O(k) where k is number of matches
 ///
 /// Returns an ArrayList of indices where target is found.
-/// Caller owns the returned ArrayList and must call deinit().
+/// Caller owns the returned ArrayList and must call deinit(allocator).
 ///
 /// Example:
 /// ```zig
 /// const arr = [_]i32{ 5, 2, 8, 2, 9, 2 };
 /// var indices = try linearSearchAll(i32, std.testing.allocator, &arr, 2);
-/// defer indices.deinit();
+/// defer indices.deinit(std.testing.allocator);
 /// // indices contains [1, 3, 5]
 /// ```
 pub fn linearSearchAll(comptime T: type, allocator: std.mem.Allocator, arr: []const T, target: T) !std.ArrayList(usize) {
-    var result = std.ArrayList(usize).init(allocator);
-    errdefer result.deinit();
+    var result: std.ArrayList(usize) = .empty;
+    errdefer result.deinit(allocator);
 
     for (arr, 0..) |item, i| {
         if (item == target) {
-            try result.append(i);
+            try result.append(allocator, i);
         }
     }
 
@@ -275,7 +284,7 @@ test "linearSearchAll - finds all occurrences" {
     const arr = [_]i32{ 5, 2, 8, 2, 9, 2 };
 
     var indices = try linearSearchAll(i32, std.testing.allocator, &arr, 2);
-    defer indices.deinit();
+    defer indices.deinit(std.testing.allocator);
 
     try std.testing.expectEqual(@as(usize, 3), indices.items.len);
     try std.testing.expectEqual(@as(usize, 1), indices.items[0]);
@@ -287,7 +296,7 @@ test "linearSearchAll - no matches" {
     const arr = [_]i32{ 5, 2, 8, 1, 9 };
 
     var indices = try linearSearchAll(i32, std.testing.allocator, &arr, 99);
-    defer indices.deinit();
+    defer indices.deinit(std.testing.allocator);
 
     try std.testing.expectEqual(@as(usize, 0), indices.items.len);
 }
@@ -296,7 +305,7 @@ test "linearSearchAll - empty array" {
     const arr = [_]i32{};
 
     var indices = try linearSearchAll(i32, std.testing.allocator, &arr, 5);
-    defer indices.deinit();
+    defer indices.deinit(std.testing.allocator);
 
     try std.testing.expectEqual(@as(usize, 0), indices.items.len);
 }
@@ -305,7 +314,7 @@ test "linearSearchAll - all elements match" {
     const arr = [_]i32{ 7, 7, 7, 7 };
 
     var indices = try linearSearchAll(i32, std.testing.allocator, &arr, 7);
-    defer indices.deinit();
+    defer indices.deinit(std.testing.allocator);
 
     try std.testing.expectEqual(@as(usize, 4), indices.items.len);
     try std.testing.expectEqual(@as(usize, 0), indices.items[0]);
@@ -367,8 +376,8 @@ test "linear search - memory safety" {
     const arr = [_]i32{ 1, 2, 3, 2, 5, 2 };
 
     var indices = try linearSearchAll(i32, allocator, &arr, 2);
-    defer indices.deinit();
+    defer indices.deinit(allocator);
 
-    // Verify no memory leaks by using testing.allocator
+    // Verify no memory leaks by using std.testing.allocator
     try std.testing.expectEqual(@as(usize, 3), indices.items.len);
 }

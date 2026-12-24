@@ -4,7 +4,7 @@ version = "2.3.0"
 description = "Zig Universal Datastructures and Algorithms — comprehensive DSA library"
 
 [toolchains.zig]
-version = "0.16.0"
+version = "0.17.1"
 auto_install = true
 
 # ─── Core Tasks ───────────────────────────────────────────────────────
@@ -58,38 +58,38 @@ deps = ["fmt-check"]
 # ─── Benchmarks ───────────────────────────────────────────────────────
 
 [tasks.bench]
-cmd = "zig build -Doptimize=ReleaseFast run"
-description = "Run benchmarks (ReleaseFast)"
+cmd = "zig build -Doptimize=fast run"
+description = "Run benchmarks (fast)"
 deps = ["build"]
 
 [tasks.bench-safe]
-cmd = "zig build -Doptimize=ReleaseSafe run"
-description = "Run benchmarks (ReleaseSafe, with safety checks)"
+cmd = "zig build -Doptimize=safe run"
+description = "Run benchmarks (safe, with safety checks)"
 
 # ─── Cross-Compilation ───────────────────────────────────────────────
 
 [tasks.cross-linux-x86]
-cmd = "zig build -Dtarget=x86_64-linux-gnu -Doptimize=ReleaseSafe"
+cmd = "zig build -Dtarget=x86_64-linux-gnu -Doptimize=safe"
 description = "Cross-compile for x86_64 Linux"
 
 [tasks.cross-linux-arm]
-cmd = "zig build -Dtarget=aarch64-linux-gnu -Doptimize=ReleaseSafe"
+cmd = "zig build -Dtarget=aarch64-linux-gnu -Doptimize=safe"
 description = "Cross-compile for aarch64 Linux"
 
 [tasks.cross-macos-x86]
-cmd = "zig build -Dtarget=x86_64-macos-none -Doptimize=ReleaseSafe"
+cmd = "zig build -Dtarget=x86_64-macos-none -Doptimize=safe"
 description = "Cross-compile for x86_64 macOS"
 
 [tasks.cross-macos-arm]
-cmd = "zig build -Dtarget=aarch64-macos-none -Doptimize=ReleaseSafe"
+cmd = "zig build -Dtarget=aarch64-macos-none -Doptimize=safe"
 description = "Cross-compile for aarch64 macOS"
 
 [tasks.cross-windows-x86]
-cmd = "zig build -Dtarget=x86_64-windows-msvc -Doptimize=ReleaseSafe"
+cmd = "zig build -Dtarget=x86_64-windows-msvc -Doptimize=safe"
 description = "Cross-compile for x86_64 Windows"
 
 [tasks.cross-windows-arm]
-cmd = "zig build -Dtarget=aarch64-windows-msvc -Doptimize=ReleaseSafe"
+cmd = "zig build -Dtarget=aarch64-windows-msvc -Doptimize=safe"
 description = "Cross-compile for aarch64 Windows"
 
 [tasks.cross-all]
@@ -144,17 +144,17 @@ cmd = "zig build"
 [profile.release]
 description = "Release build with optimizations"
 [profile.release.task.build]
-cmd = "zig build -Doptimize=ReleaseSafe"
+cmd = "zig build -Doptimize=safe"
 
 [profile.fast]
 description = "Maximum performance build"
 [profile.fast.task.build]
-cmd = "zig build -Doptimize=ReleaseFast"
+cmd = "zig build -Doptimize=fast"
 
 [profile.small]
 description = "Minimum binary size build"
 [profile.small.task.build]
-cmd = "zig build -Doptimize=ReleaseSmall"
+cmd = "zig build -Doptimize=small"
 
 # ─── Workflows ────────────────────────────────────────────────────────
 

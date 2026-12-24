@@ -316,7 +316,7 @@ test "SARSA: epsilon-greedy action selection" {
     defer agent.deinit();
 
     // With epsilon=1.0, should always explore (random)
-    var action_counts = [_]usize{0} ** 3;
+    var action_counts: [3]usize = @splat(0);
     for (0..100) |_| {
         const action = try agent.selectAction(0);
         action_counts[action] += 1;

@@ -160,10 +160,10 @@ pub fn RadixSort(comptime T: type) type {
             // For signed types, flip sign bit to handle negative numbers correctly
             if (info == .int and info.int.signedness == .signed) {
                 const bit_size = @bitSizeOf(T);
-                const unsigned = @as(std.meta.Int(.unsigned, bit_size), @bitCast(value));
+                const unsigned = @as(@Int(.unsigned, bit_size), @bitCast(value));
                 // Flip sign bit for proper ordering
                 const adjusted = unsigned ^ (1 << (bit_size - 1));
-                const shift = @as(std.math.Log2Int(std.meta.Int(.unsigned, bit_size)), @intCast(byte_idx * 8));
+                const shift = @as(std.math.Log2Int(@Int(.unsigned, bit_size)), @intCast(byte_idx * 8));
                 return @truncate(adjusted >> shift);
             } else {
                 const shift = @as(std.math.Log2Int(T), @intCast(byte_idx * 8));

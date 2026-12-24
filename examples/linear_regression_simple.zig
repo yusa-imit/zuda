@@ -11,12 +11,14 @@ const zuda = @import("zuda");
 /// 2. Uses stats.regression.polyfit() for least squares fitting
 /// 3. Displays the fitted coefficients, R² score, and prediction errors
 /// 4. Shows how to make predictions on new data points
-pub fn main() !void {
+pub fn main(init: std.process.Init) !void {
     var gpa: std.heap.DebugAllocator(.{}) = .init;
     defer _ = gpa.deinit();
     const allocator = gpa.allocator();
 
-    const stdout = std.io.getStdOut().writer();
+    var stdout_buffer: [1024]u8 = undefined;
+    var stdout_writer = std.Io.File.stdout().writer(init.io, &stdout_buffer);
+    const stdout = &stdout_writer.interface;
     try stdout.writeAll("=== Linear Regression with zuda ===\n\n");
 
     // Generate synthetic data: y = 2.5x + 1.0 + noise
@@ -63,9 +65,9 @@ pub fn main() !void {
     for (new_x) |x| {
         const y_pred_val = fitted_slope * x + fitted_intercept;
         const y_true = true_slope * x + true_intercept;
-        try stdout.print("  x = {d:.1}: predicted = {d:.4}, true (no noise) = {d:.4}\n",
-            .{ x, y_pred_val, y_true });
+        try stdout.print("  x = {d:.1}: predicted = {d:.4}, true (no noise) = {d:.4}\n", .{ x, y_pred_val, y_true });
     }
 
     try stdout.writeAll("\n✓ Example complete!\n");
+    try stdout.flush();
 }

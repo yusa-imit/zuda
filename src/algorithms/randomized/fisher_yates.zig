@@ -81,7 +81,7 @@ test "fisher_yates: basic shuffle" {
     try testing.expect(same_count < 5);
 
     // All original elements should still be present
-    var found = [_]bool{false} ** 5;
+    var found: [5]bool = @splat(false);
     for (array) |val| {
         found[@as(usize, @intCast(val - 1))] = true;
     }
@@ -110,7 +110,7 @@ test "fisher_yates: single element" {
 
 test "fisher_yates: distribution test" {
     // Test that each position can receive each element (basic unbiasedness check)
-    const prng = std.Random.DefaultPrng.init(12345);
+    var prng = std.Random.DefaultPrng.init(12345);
     const random = prng.random();
 
     const n = 4;
@@ -205,7 +205,7 @@ test "fisher_yates: random permutation" {
     try testing.expectEqual(10, perm.len);
 
     // All elements 0..9 should be present exactly once
-    var found = [_]bool{false} ** 10;
+    var found: [10]bool = @splat(false);
     for (perm) |val| {
         try testing.expect(val < 10);
         try testing.expect(!found[val]);
@@ -218,7 +218,7 @@ test "fisher_yates: random permutation" {
 }
 
 test "fisher_yates: large array shuffle" {
-    const prng = std.Random.DefaultPrng.init(777);
+    var prng = std.Random.DefaultPrng.init(777);
     const random = prng.random();
 
     const array = try testing.allocator.alloc(usize, 1000);
@@ -247,7 +247,7 @@ test "fisher_yates: large array shuffle" {
 }
 
 test "fisher_yates: string shuffle" {
-    const prng = std.Random.DefaultPrng.init(123);
+    var prng = std.Random.DefaultPrng.init(123);
     const random = prng.random();
 
     var str = "ABCDEFGH".*;

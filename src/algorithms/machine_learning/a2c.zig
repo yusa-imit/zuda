@@ -41,7 +41,6 @@
 /// - Sample-efficient on-policy learning
 /// - Foundation for distributed RL (A3C extension)
 /// - Research baseline for policy gradient methods
-
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 
@@ -127,7 +126,7 @@ pub fn A2C(comptime T: type) type {
             errdefer allocator.free(value_fn);
             @memset(value_fn, 0.0);
 
-            const trajectory = std.ArrayList(Step).init(allocator);
+            const trajectory: std.ArrayList(Step) = .empty;
 
             return Self{
                 .allocator = allocator,
@@ -146,7 +145,7 @@ pub fn A2C(comptime T: type) type {
             }
             self.allocator.free(self.policy);
             self.allocator.free(self.value_fn);
-            self.trajectory.deinit();
+            self.trajectory.deinit(self.allocator);
         }
 
         /// Select action using softmax policy
@@ -231,7 +230,7 @@ pub fn A2C(comptime T: type) type {
             if (action >= self.config.n_actions) return error.InvalidAction;
             if (next_state >= self.config.n_states) return error.InvalidState;
 
-            try self.trajectory.append(.{
+            try self.trajectory.append(self.allocator, .{
                 .state = state,
                 .action = action,
                 .reward = reward,
@@ -401,7 +400,7 @@ test "A2C: stochastic action selection" {
     // Set policy to prefer action 1
     agent.policy[0][1] = 2.0;
 
-    var counts = [_]usize{0} ** 2;
+    var counts: [2]usize = @splat(0);
     for (0..100) |_| {
         const action = try agent.selectAction(0, rng);
         counts[action] += 1;

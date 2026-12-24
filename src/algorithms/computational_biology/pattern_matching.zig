@@ -23,8 +23,8 @@ pub fn findPattern(
     text: []const u8,
     pattern: []const u8,
 ) !std.ArrayList(usize) {
-    var matches = std.ArrayList(usize).init(allocator);
-    errdefer matches.deinit();
+    var matches: std.ArrayList(usize) = .empty;
+    errdefer matches.deinit(allocator);
 
     if (pattern.len == 0 or pattern.len > text.len) {
         return matches;
@@ -46,7 +46,7 @@ pub fn findPattern(
 
         if (j == pattern.len) {
             // Found match
-            try matches.append(i - j);
+            try matches.append(allocator, i - j);
             j = lps[j - 1];
         } else if (i < text.len and text[i] != pattern[j]) {
             // Mismatch after j matches
@@ -198,8 +198,8 @@ pub fn transcribe(allocator: Allocator, dna: []const u8) ![]u8 {
 /// **Returns**: Protein sequence (single letter amino acid codes)
 /// **Note**: Stops at first stop codon (UAA, UAG, UGA)
 pub fn translate(allocator: Allocator, rna: []const u8) ![]u8 {
-    var protein = std.ArrayList(u8).init(allocator);
-    errdefer protein.deinit();
+    var protein: std.ArrayList(u8) = .empty;
+    errdefer protein.deinit(allocator);
 
     var i: usize = 0;
     while (i + 2 < rna.len) : (i += 3) {
@@ -208,10 +208,10 @@ pub fn translate(allocator: Allocator, rna: []const u8) ![]u8 {
 
         if (amino_acid == '*') break; // Stop codon
 
-        try protein.append(amino_acid);
+        try protein.append(allocator, amino_acid);
     }
 
-    return protein.toOwnedSlice();
+    return protein.toOwnedSlice(allocator);
 }
 
 /// Standard genetic code lookup
@@ -251,7 +251,7 @@ test "findPattern: single occurrence" {
     const pattern = "TACG";
 
     var matches = try findPattern(allocator, text, pattern);
-    defer matches.deinit();
+    defer matches.deinit(allocator);
 
     try std.testing.expectEqual(@as(usize, 2), matches.items.len);
     try std.testing.expectEqual(@as(usize, 2), matches.items[0]);
@@ -264,7 +264,7 @@ test "findPattern: no matches" {
     const pattern = "TTT";
 
     var matches = try findPattern(allocator, text, pattern);
-    defer matches.deinit();
+    defer matches.deinit(allocator);
 
     try std.testing.expectEqual(@as(usize, 0), matches.items.len);
 }
@@ -275,7 +275,7 @@ test "findPattern: overlapping" {
     const pattern = "AA";
 
     var matches = try findPattern(allocator, text, pattern);
-    defer matches.deinit();
+    defer matches.deinit(allocator);
 
     try std.testing.expectEqual(@as(usize, 3), matches.items.len);
     try std.testing.expectEqual(@as(usize, 0), matches.items[0]);
@@ -288,7 +288,7 @@ test "findPattern: empty pattern" {
     const text = "ACGT";
 
     var matches = try findPattern(allocator, text, "");
-    defer matches.deinit();
+    defer matches.deinit(allocator);
 
     try std.testing.expectEqual(@as(usize, 0), matches.items.len);
 }
@@ -299,7 +299,7 @@ test "findPattern: pattern longer than text" {
     const pattern = "ACGTACGT";
 
     var matches = try findPattern(allocator, text, pattern);
-    defer matches.deinit();
+    defer matches.deinit(allocator);
 
     try std.testing.expectEqual(@as(usize, 0), matches.items.len);
 }
@@ -310,7 +310,7 @@ test "findPattern: entire text" {
     const pattern = "ACGT";
 
     var matches = try findPattern(allocator, text, pattern);
-    defer matches.deinit();
+    defer matches.deinit(allocator);
 
     try std.testing.expectEqual(@as(usize, 1), matches.items.len);
     try std.testing.expectEqual(@as(usize, 0), matches.items[0]);
@@ -480,7 +480,7 @@ test "findPattern: restriction site" {
     const pattern = "GAATTC";
 
     var matches = try findPattern(allocator, text, pattern);
-    defer matches.deinit();
+    defer matches.deinit(allocator);
 
     try std.testing.expectEqual(@as(usize, 2), matches.items.len);
     try std.testing.expectEqual(@as(usize, 3), matches.items[0]);

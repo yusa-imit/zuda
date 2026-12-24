@@ -62,7 +62,7 @@ pub fn CountingSort(comptime T: type) type {
             if (min_val == max_val) return;
 
             // Compute range using wider type to avoid overflow
-            const WiderInt = std.meta.Int(@typeInfo(T).int.signedness, @bitSizeOf(T) * 2);
+            const WiderInt = @Int(@typeInfo(T).int.signedness, @bitSizeOf(T) * 2);
             const range_val: WiderInt = @as(WiderInt, max_val) - @as(WiderInt, min_val);
 
             // Check if range is reasonable (prevent excessive memory allocation)
@@ -114,7 +114,7 @@ pub fn CountingSort(comptime T: type) type {
             if (items.len < 2) return;
             if (min_val == max_val) return;
 
-            const WiderInt = std.meta.Int(@typeInfo(T).int.signedness, @bitSizeOf(T) * 2);
+            const WiderInt = @Int(@typeInfo(T).int.signedness, @bitSizeOf(T) * 2);
             const range_val: WiderInt = @as(WiderInt, max_val) - @as(WiderInt, min_val);
             if (range_val < 0) return error.InvalidRange;
 
@@ -125,7 +125,7 @@ pub fn CountingSort(comptime T: type) type {
             defer allocator.free(count);
             @memset(count, 0);
 
-            const WiderInt2 = std.meta.Int(@typeInfo(T).int.signedness, @bitSizeOf(T) * 2);
+            const WiderInt2 = @Int(@typeInfo(T).int.signedness, @bitSizeOf(T) * 2);
 
             for (items) |item| {
                 const idx: usize = @intCast(@as(WiderInt2, item) - @as(WiderInt2, min_val));

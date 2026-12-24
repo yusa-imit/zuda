@@ -66,12 +66,11 @@ pub fn KNN(comptime T: type) type {
             if (train_x.len == 0) return error.EmptyTrainingSet;
 
             // Deep copy training data (we own it)
-            const x_copy = try allocator.alloc([]T, train_x.len);
+            const x_copy = try allocator.alloc([]const T, train_x.len);
             errdefer allocator.free(x_copy);
 
             for (train_x, 0..) |sample, i| {
-                x_copy[i] = try allocator.alloc(T, sample.len);
-                @memcpy(x_copy[i], sample);
+                x_copy[i] = try allocator.dupe(T, sample);
             }
 
             const y_copy = try allocator.dupe(T, train_y);
@@ -353,7 +352,7 @@ test "KNN: high-dimensional data" {
 
     // 5-dimensional features
     const train_x = [_][]const f64{
-        &.{ 1, 2, 3, 4, 5 }, &.{ 2, 3, 4, 5, 6 },
+        &.{ 1, 2, 3, 4, 5 },      &.{ 2, 3, 4, 5, 6 },
         &.{ 10, 11, 12, 13, 14 }, &.{ 11, 12, 13, 14, 15 },
     };
     const train_y = [_]f64{ 0, 0, 1, 1 };

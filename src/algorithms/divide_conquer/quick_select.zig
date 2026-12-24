@@ -43,7 +43,12 @@ const testing = std.testing;
 /// ```
 pub fn quickSelect(comptime T: type, arr: []T, k: usize) error{InvalidIndex}!T {
     if (k >= arr.len) return error.InvalidIndex;
-    return quickSelectImpl(T, arr, 0, arr.len - 1, k, std.sort.asc(T));
+    const Ascending = struct {
+        fn lessThan(lhs: T, rhs: T) bool {
+            return lhs < rhs;
+        }
+    };
+    return quickSelectImpl(T, arr, 0, arr.len - 1, k, Ascending.lessThan);
 }
 
 /// Find the kth smallest element using a custom comparison function.

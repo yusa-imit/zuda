@@ -764,7 +764,7 @@ test "Pcg64 - distribution uniformity (chi-square test)" {
 
     const n_bins = 10;
     const n_samples = 10000;
-    var bins = [_]usize{0} ** n_bins;
+    var bins: [n_bins]usize = @splat(0);
 
     for (0..n_samples) |_| {
         const value = r.intRangeLessThan(usize, 0, n_bins);
@@ -784,7 +784,7 @@ test "Xoshiro256 - distribution uniformity" {
 
     const n_bins = 10;
     const n_samples = 10000;
-    var bins = [_]usize{0} ** n_bins;
+    var bins: [n_bins]usize = @splat(0);
 
     for (0..n_samples) |_| {
         const value = r.intRangeLessThan(usize, 0, n_bins);

@@ -288,7 +288,7 @@ pub fn PersistentArray(comptime T: type) type {
 
         fn copyPath(self: *const Self, index: usize) !*Node {
             const new_root = try self.allocator.create(Node);
-            new_root.* = Node{ .internal = [_]?*Node{null} ** BRANCH_FACTOR };
+            new_root.* = Node{ .internal = @splat(null) };
 
             var src = self.root orelse unreachable;
             var dst = new_root;
@@ -308,7 +308,7 @@ pub fn PersistentArray(comptime T: type) type {
 
                 // Create new node for path
                 const new_node = try self.allocator.create(Node);
-                new_node.* = Node{ .internal = [_]?*Node{null} ** BRANCH_FACTOR };
+                new_node.* = Node{ .internal = @splat(null) };
                 dst.internal[slot] = new_node;
 
                 src = src.internal[slot].?;
@@ -339,7 +339,7 @@ pub fn PersistentArray(comptime T: type) type {
             if (self.size > slots_at_level) {
                 // Need to grow tree height
                 const new_root = try self.allocator.create(Node);
-                new_root.* = Node{ .internal = [_]?*Node{null} ** BRANCH_FACTOR };
+                new_root.* = Node{ .internal = @splat(null) };
                 new_root.internal[0] = self.root;
                 new_root.internal[1] = new_leaf;
                 return .{ .root = new_root, .height = self.height + 1 };
@@ -352,7 +352,7 @@ pub fn PersistentArray(comptime T: type) type {
 
         fn copyPathForInsert(self: *const Self, index: usize, leaf: *Node) !*Node {
             const new_root = try self.allocator.create(Node);
-            new_root.* = Node{ .internal = [_]?*Node{null} ** BRANCH_FACTOR };
+            new_root.* = Node{ .internal = @splat(null) };
 
             var src = self.root.?;
             var dst = new_root;
@@ -380,14 +380,14 @@ pub fn PersistentArray(comptime T: type) type {
                 // Create new internal node for path
                 if (src.internal[slot]) |child| {
                     const new_node = try self.allocator.create(Node);
-                    new_node.* = Node{ .internal = [_]?*Node{null} ** BRANCH_FACTOR };
+                    new_node.* = Node{ .internal = @splat(null) };
                     dst.internal[slot] = new_node;
                     src = child;
                     dst = new_node;
                 } else {
                     // Path doesn't exist yet, create it
                     const new_node = try self.allocator.create(Node);
-                    new_node.* = Node{ .internal = [_]?*Node{null} ** BRANCH_FACTOR };
+                    new_node.* = Node{ .internal = @splat(null) };
                     dst.internal[slot] = new_node;
                     dst = new_node;
                 }
@@ -428,7 +428,7 @@ pub fn PersistentArray(comptime T: type) type {
 
         fn copyPathForPop(self: *const Self, last_index: usize) !?*Node {
             const new_root = try self.allocator.create(Node);
-            new_root.* = Node{ .internal = [_]?*Node{null} ** BRANCH_FACTOR };
+            new_root.* = Node{ .internal = @splat(null) };
 
             var src = self.root.?;
             var dst = new_root;
@@ -447,7 +447,7 @@ pub fn PersistentArray(comptime T: type) type {
                         // Continue path - create new node
                         if (child) |c| {
                             const new_node = try self.allocator.create(Node);
-                            new_node.* = Node{ .internal = [_]?*Node{null} ** BRANCH_FACTOR };
+                            new_node.* = Node{ .internal = @splat(null) };
                             dst.internal[i] = new_node;
                             src = c;
                             dst = new_node;
@@ -487,13 +487,13 @@ test "PersistentArray: push and get" {
     var arr1 = try PersistentArray(i32).init(testing.allocator);
     defer arr1.deinit();
 
-    const arr2 = try arr1.push(10);
+    var arr2 = try arr1.push(10);
     defer arr2.deinit();
 
     try testing.expectEqual(@as(usize, 1), arr2.count());
     try testing.expectEqual(@as(i32, 10), try arr2.get(0));
 
-    const arr3 = try arr2.push(20);
+    var arr3 = try arr2.push(20);
     defer arr3.deinit();
 
     try testing.expectEqual(@as(usize, 2), arr3.count());
@@ -505,10 +505,10 @@ test "PersistentArray: immutability" {
     var arr1 = try PersistentArray(i32).init(testing.allocator);
     defer arr1.deinit();
 
-    const arr2 = try arr1.push(10);
+    var arr2 = try arr1.push(10);
     defer arr2.deinit();
 
-    const arr3 = try arr2.push(20);
+    var arr3 = try arr2.push(20);
     defer arr3.deinit();
 
     // arr1 is still empty
@@ -655,17 +655,17 @@ test "PersistentArray: pop from tail" {
     defer arr.deinit();
 
     // Push a few elements
-    const arr1 = try arr.push(10);
+    var arr1 = try arr.push(10);
     defer arr1.deinit();
-    const arr2 = try arr1.push(20);
+    var arr2 = try arr1.push(20);
     defer arr2.deinit();
-    const arr3 = try arr2.push(30);
+    var arr3 = try arr2.push(30);
     defer arr3.deinit();
 
     try testing.expectEqual(@as(usize, 3), arr3.count());
 
     // Pop one element (should only modify tail)
-    const arr4 = try arr3.pop();
+    var arr4 = try arr3.pop();
     defer arr4.deinit();
 
     try testing.expectEqual(@as(usize, 2), arr4.count());
@@ -681,10 +681,10 @@ test "PersistentArray: pop to empty" {
     var arr = try PersistentArray(i32).init(testing.allocator);
     defer arr.deinit();
 
-    const arr1 = try arr.push(42);
+    var arr1 = try arr.push(42);
     defer arr1.deinit();
 
-    const arr2 = try arr1.pop();
+    var arr2 = try arr1.pop();
     defer arr2.deinit();
 
     try testing.expectEqual(@as(usize, 0), arr2.count());
@@ -716,7 +716,7 @@ test "PersistentArray: pop from tree (large array)" {
     try testing.expectEqual(@as(usize, 100), current.count());
 
     // Pop one element (should require pulling from tree)
-    const popped = try current.pop();
+    var popped = try current.pop();
     defer popped.deinit();
 
     try testing.expectEqual(@as(usize, 99), popped.count());
@@ -761,14 +761,14 @@ test "PersistentArray: pop maintains immutability" {
     var arr = try PersistentArray(i32).init(testing.allocator);
     defer arr.deinit();
 
-    const arr1 = try arr.push(1);
+    var arr1 = try arr.push(1);
     defer arr1.deinit();
-    const arr2 = try arr1.push(2);
+    var arr2 = try arr1.push(2);
     defer arr2.deinit();
-    const arr3 = try arr2.push(3);
+    var arr3 = try arr2.push(3);
     defer arr3.deinit();
 
-    const arr4 = try arr3.pop();
+    var arr4 = try arr3.pop();
     defer arr4.deinit();
 
     // arr3 should be unchanged

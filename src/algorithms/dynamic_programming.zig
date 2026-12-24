@@ -59,10 +59,10 @@ pub const wildcard_matching = @import("dynamic_programming/wildcard_matching.zig
 pub const word_break = @import("dynamic_programming/word_break.zig");
 
 // Re-export commonly used functions
-pub const longestIncreasingSubsequence = lis.longestIncreasingSubsequence;
-pub const longestCommonSubsequence = lcs.longestCommonSubsequence;
-pub const editDistance = edit_distance.editDistance;
-pub const knapsack01 = knapsack.knapsack01;
+pub const longestIncreasingSubsequence = lis.lengthBinarySearch;
+pub const longestCommonSubsequence = lcs.length;
+pub const editDistance = edit_distance.distance;
+pub const knapsack01 = knapsack.zeroOne;
 pub const coinChange = coin_change.minCoins;
 pub const isMatch = wildcard_matching.isMatch;
 pub const isMatchOptimized = wildcard_matching.isMatchOptimized;

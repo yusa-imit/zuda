@@ -464,7 +464,7 @@ test "TopologicalSort: isolated vertices (Kahn)" {
     try testing.expectEqual(@as(usize, 5), result.order.items.len);
 
     // All vertices must appear in output
-    var seen = [_]bool{false} ** 5;
+    var seen: [5]bool = @splat(false);
     for (result.order.items) |v| {
         if (v < 5) seen[v] = true;
     }
@@ -507,14 +507,14 @@ test "TopologicalSort: diamond DAG both algorithms agree on reachability" {
     try testing.expectEqual(@as(u32, 3), dfs_result.order.items[3]);
 
     // In both, 1 must come before 3, and 2 must come before 3
-    var kahn_pos = [_]usize{0} ** 4;
+    var kahn_pos: [4]usize = @splat(0);
     for (kahn_result.order.items, 0..) |v, i| {
         if (v < 4) kahn_pos[v] = i;
     }
     try testing.expect(kahn_pos[1] < kahn_pos[3]);
     try testing.expect(kahn_pos[2] < kahn_pos[3]);
 
-    var dfs_pos = [_]usize{0} ** 4;
+    var dfs_pos: [4]usize = @splat(0);
     for (dfs_result.order.items, 0..) |v, i| {
         if (v < 4) dfs_pos[v] = i;
     }
@@ -542,7 +542,7 @@ test "TopologicalSort: disconnected forest (two separate chains)" {
     try testing.expectEqual(@as(usize, 4), result.order.items.len);
 
     // Find positions
-    var pos = [_]usize{0} ** 4;
+    var pos: [4]usize = @splat(0);
     for (result.order.items, 0..) |v, i| {
         if (v < 4) pos[v] = i;
     }

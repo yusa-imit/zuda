@@ -45,7 +45,6 @@
 /// defer allocator.free(predictions);
 /// const oob = try bagging.oobScore(); // Out-of-bag accuracy
 /// ```
-
 const std = @import("std");
 const testing = std.testing;
 const Allocator = std.mem.Allocator;
@@ -162,7 +161,7 @@ pub fn BaggingClassifier(comptime T: type) type {
             }
 
             // Train each estimator on bootstrap sample
-            var prng = std.rand.DefaultPrng.init(self.config.random_seed);
+            var prng = std.Random.DefaultPrng.init(self.config.random_seed);
             const rand = prng.random();
 
             for (self.base_estimators) |*estimator| {
@@ -194,24 +193,23 @@ pub fn BaggingClassifier(comptime T: type) type {
                 // Create bootstrap dataset
                 var X_bootstrap = try self.allocator.alloc([]const T, sample_size);
                 defer self.allocator.free(X_bootstrap);
-                var y_bootstrap = try self.allocator.alloc(usize, sample_size);
+                var y_bootstrap = try self.allocator.alloc(T, sample_size);
                 defer self.allocator.free(y_bootstrap);
 
                 for (indices, 0..) |idx, i| {
                     X_bootstrap[i] = X[idx];
-                    y_bootstrap[i] = y[idx];
+                    y_bootstrap[i] = @floatFromInt(y[idx]);
                 }
 
                 // Train estimator
-                try estimator.fit(X_bootstrap, y_bootstrap);
+                try estimator.fit(X_bootstrap, y_bootstrap, .gini);
 
                 // Update OOB predictions for samples not in this bootstrap
                 if (self.config.bootstrap) {
                     for (0..n_samples) |i| {
                         if (!in_bag[i]) {
-                            const pred = try estimator.predict(&[_][]const T{X[i]});
-                            defer self.allocator.free(pred);
-                            self.oob_predictions.?[i] += pred[0];
+                            const pred: usize = @intFromFloat(try estimator.predict(X[i]));
+                            self.oob_predictions.?[i] += pred;
                             self.oob_counts.?[i] += 1;
                         }
                     }
@@ -253,11 +251,11 @@ pub fn BaggingClassifier(comptime T: type) type {
 
             // Collect predictions from each estimator
             for (self.base_estimators) |*estimator| {
-                const est_pred = try estimator.predict(X);
+                const est_pred = try estimator.predictBatch(X);
                 defer self.allocator.free(est_pred);
 
                 for (est_pred, 0..) |label, i| {
-                    votes[i][label] += 1;
+                    votes[i][@intFromFloat(label)] += 1;
                 }
             }
 
@@ -412,7 +410,7 @@ pub fn BaggingRegressor(comptime T: type) type {
                 @memset(self.oob_counts.?, 0);
             }
 
-            var prng = std.rand.DefaultPrng.init(self.config.random_seed);
+            var prng = std.Random.DefaultPrng.init(self.config.random_seed);
             const rand = prng.random();
 
             for (self.base_estimators) |*estimator| {
@@ -448,15 +446,13 @@ pub fn BaggingRegressor(comptime T: type) type {
                     y_bootstrap[i] = y[idx];
                 }
 
-                try estimator.fit(X_bootstrap, y_bootstrap);
+                try estimator.fit(X_bootstrap, y_bootstrap, .mse);
 
                 // Update OOB predictions
                 if (self.config.bootstrap) {
                     for (0..n_samples) |i| {
                         if (!in_bag[i]) {
-                            const pred = try estimator.predict(&[_][]const T{X[i]});
-                            defer self.allocator.free(pred);
-                            self.oob_predictions.?[i] += pred[0];
+                            self.oob_predictions.?[i] += try estimator.predict(X[i]);
                             self.oob_counts.?[i] += 1;
                         }
                     }
@@ -484,7 +480,7 @@ pub fn BaggingRegressor(comptime T: type) type {
 
             // Average predictions from each estimator
             for (self.base_estimators) |*estimator| {
-                const est_pred = try estimator.predict(X);
+                const est_pred = try estimator.predictBatch(X);
                 defer self.allocator.free(est_pred);
 
                 for (est_pred, 0..) |pred, i| {
@@ -618,8 +614,8 @@ test "BaggingClassifier: fractional max_samples" {
     const allocator = testing.allocator;
 
     const X = [_][]const f64{
-        &[_]f64{ 0.0 }, &[_]f64{ 1.0 }, &[_]f64{ 2.0 }, &[_]f64{ 3.0 },
-        &[_]f64{ 4.0 }, &[_]f64{ 5.0 }, &[_]f64{ 6.0 }, &[_]f64{ 7.0 },
+        &[_]f64{0.0}, &[_]f64{1.0}, &[_]f64{2.0}, &[_]f64{3.0},
+        &[_]f64{4.0}, &[_]f64{5.0}, &[_]f64{6.0}, &[_]f64{7.0},
     };
     const y = [_]usize{ 0, 0, 0, 0, 1, 1, 1, 1 };
 
@@ -836,23 +832,23 @@ test "BaggingRegressor: large dataset" {
     const allocator = testing.allocator;
 
     // Create larger dataset
-    var X_list = std.ArrayList([]const f64).init(allocator);
+    var X_list: std.ArrayList([]const f64) = .empty;
     defer {
         for (X_list.items) |row| {
             allocator.free(row);
         }
-        X_list.deinit();
+        X_list.deinit(allocator);
     }
 
-    var y_list = std.ArrayList(f64).init(allocator);
-    defer y_list.deinit();
+    var y_list: std.ArrayList(f64) = .empty;
+    defer y_list.deinit(allocator);
 
     for (0..100) |i| {
         const val: f64 = @floatFromInt(i);
         var row = try allocator.alloc(f64, 1);
         row[0] = val;
-        try X_list.append(row);
-        try y_list.append(val * 2.0);
+        try X_list.append(allocator, row);
+        try y_list.append(allocator, val * 2.0);
     }
 
     var bagging = try BaggingRegressor(f64).init(allocator, .{

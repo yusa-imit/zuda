@@ -38,12 +38,13 @@ pub fn OPTICS(comptime T: type) type {
 
         /// Cluster extraction result
         pub const Cluster = struct {
+            allocator: Allocator,
             points: std.ArrayList(usize),
             start: usize,
             end: usize,
 
             pub fn deinit(self: *Cluster) void {
-                self.points.deinit();
+                self.points.deinit(self.allocator);
             }
         };
 
@@ -68,13 +69,13 @@ pub fn OPTICS(comptime T: type) type {
                 .data = data,
                 .epsilon = epsilon,
                 .min_points = min_points,
-                .ordered_points = std.ArrayList(OrderedPoint).init(allocator),
+                .ordered_points = .empty,
                 .processed = processed,
             };
         }
 
         pub fn deinit(self: *Self) void {
-            self.ordered_points.deinit();
+            self.ordered_points.deinit(self.allocator);
             self.allocator.free(self.processed);
         }
 
@@ -101,7 +102,7 @@ pub fn OPTICS(comptime T: type) type {
                     std.math.inf(T);
 
                 // Add to ordering
-                try self.ordered_points.append(.{
+                try self.ordered_points.append(self.allocator, .{
                     .index = i,
                     .reachability_distance = std.math.inf(T),
                     .core_distance = core_dist,
@@ -115,11 +116,21 @@ pub fn OPTICS(comptime T: type) type {
             }
         }
 
+        /// Unprocessed point with its reachability distance from the current cluster
+        const Seed = struct {
+            dist: T,
+            idx: usize,
+
+            fn lessThan(_: void, a: Seed, b: Seed) bool {
+                return a.dist < b.dist;
+            }
+        };
+
         /// Expand cluster ordering from seed point
         fn expandClusterOrder(self: *Self, seed_idx: usize, core_dist: T, neighbors: []const usize) !void {
             // Priority queue: (reachability_distance, point_index)
-            var seeds = std.ArrayList(struct { dist: T, idx: usize }).init(self.allocator);
-            defer seeds.deinit();
+            var seeds: std.ArrayList(Seed) = .empty;
+            defer seeds.deinit(self.allocator);
 
             // Initialize seeds with neighbors
             for (neighbors) |neighbor_idx| {
@@ -128,15 +139,11 @@ pub fn OPTICS(comptime T: type) type {
                 const dist = try self.distance(seed_idx, neighbor_idx);
                 const reach_dist = @max(core_dist, dist);
 
-                try seeds.append(.{ .dist = reach_dist, .idx = neighbor_idx });
+                try seeds.append(self.allocator, .{ .dist = reach_dist, .idx = neighbor_idx });
             }
 
             // Sort seeds by reachability distance
-            std.sort.heap(struct { dist: T, idx: usize }, seeds.items, {}, struct {
-                fn lessThan(_: void, a: struct { dist: T, idx: usize }, b: struct { dist: T, idx: usize }) bool {
-                    return a.dist < b.dist;
-                }
-            }.lessThan);
+            std.sort.heap(Seed, seeds.items, {}, Seed.lessThan);
 
             while (seeds.items.len > 0) {
                 // Get point with smallest reachability
@@ -156,7 +163,7 @@ pub fn OPTICS(comptime T: type) type {
                     std.math.inf(T);
 
                 // Add to ordering
-                try self.ordered_points.append(.{
+                try self.ordered_points.append(self.allocator, .{
                     .index = current.idx,
                     .reachability_distance = current.dist,
                     .core_distance = curr_core_dist,
@@ -179,11 +186,7 @@ pub fn OPTICS(comptime T: type) type {
                                 if (reach_dist < seed.dist) {
                                     seed.dist = reach_dist;
                                     // Re-sort after update
-                                    std.sort.heap(struct { dist: T, idx: usize }, seeds.items, {}, struct {
-                                        fn lessThan(_: void, a: struct { dist: T, idx: usize }, b: struct { dist: T, idx: usize }) bool {
-                                            return a.dist < b.dist;
-                                        }
-                                    }.lessThan);
+                                    std.sort.heap(Seed, seeds.items, {}, Seed.lessThan);
                                 }
                                 found = true;
                                 break;
@@ -191,13 +194,9 @@ pub fn OPTICS(comptime T: type) type {
                         }
 
                         if (!found) {
-                            try seeds.append(.{ .dist = reach_dist, .idx = neighbor_idx });
+                            try seeds.append(self.allocator, .{ .dist = reach_dist, .idx = neighbor_idx });
                             // Re-sort after insertion
-                            std.sort.heap(struct { dist: T, idx: usize }, seeds.items, {}, struct {
-                                fn lessThan(_: void, a: struct { dist: T, idx: usize }, b: struct { dist: T, idx: usize }) bool {
-                                    return a.dist < b.dist;
-                                }
-                            }.lessThan);
+                            std.sort.heap(Seed, seeds.items, {}, Seed.lessThan);
                         }
                     }
                 }
@@ -209,7 +208,7 @@ pub fn OPTICS(comptime T: type) type {
         /// Time: O(n)
         /// Space: O(n) for cluster assignments
         pub fn extractClusters(self: *Self, epsilon_extract: T) !std.ArrayList(Cluster) {
-            var clusters = std.ArrayList(Cluster).init(self.allocator);
+            var clusters: std.ArrayList(Cluster) = .empty;
             var current_cluster: ?Cluster = null;
             var cluster_id: i32 = -1;
 
@@ -218,7 +217,7 @@ pub fn OPTICS(comptime T: type) type {
                     // End current cluster
                     if (current_cluster) |*cluster| {
                         cluster.end = i;
-                        try clusters.append(cluster.*);
+                        try clusters.append(self.allocator, cluster.*);
                         current_cluster = null;
                     }
                 } else {
@@ -226,14 +225,15 @@ pub fn OPTICS(comptime T: type) type {
                     if (current_cluster == null) {
                         cluster_id += 1;
                         current_cluster = Cluster{
-                            .points = std.ArrayList(usize).init(self.allocator),
+                            .allocator = self.allocator,
+                            .points = .empty,
                             .start = i,
                             .end = i,
                         };
                     }
 
                     if (current_cluster) |*cluster| {
-                        try cluster.points.append(point.index);
+                        try cluster.points.append(self.allocator, point.index);
                     }
                 }
             }
@@ -241,7 +241,7 @@ pub fn OPTICS(comptime T: type) type {
             // Add last cluster if exists
             if (current_cluster) |*cluster| {
                 cluster.end = self.ordered_points.items.len;
-                try clusters.append(cluster.*);
+                try clusters.append(self.allocator, cluster.*);
             }
 
             return clusters;
@@ -276,17 +276,17 @@ pub fn OPTICS(comptime T: type) type {
 
         /// Get neighbors within epsilon distance
         fn getNeighbors(self: *Self, idx: usize) ![]usize {
-            var neighbors = std.ArrayList(usize).init(self.allocator);
+            var neighbors: std.ArrayList(usize) = .empty;
 
             for (self.data, 0..) |_, i| {
                 if (i == idx) continue;
                 const dist = try self.distance(idx, i);
                 if (dist <= self.epsilon) {
-                    try neighbors.append(i);
+                    try neighbors.append(self.allocator, i);
                 }
             }
 
-            return neighbors.toOwnedSlice();
+            return neighbors.toOwnedSlice(self.allocator);
         }
 
         /// Compute core distance (distance to k-th nearest neighbor)
@@ -296,12 +296,12 @@ pub fn OPTICS(comptime T: type) type {
             }
 
             // Compute distances to all neighbors
-            var distances = std.ArrayList(T).init(self.allocator);
-            defer distances.deinit();
+            var distances: std.ArrayList(T) = .empty;
+            defer distances.deinit(self.allocator);
 
             for (neighbors) |neighbor_idx| {
                 const dist = try self.distance(idx, neighbor_idx);
-                try distances.append(dist);
+                try distances.append(self.allocator, dist);
             }
 
             // Sort and get k-th distance
@@ -528,12 +528,12 @@ test "OPTICS: large dataset" {
     const allocator = testing.allocator;
 
     // Generate 100 points in 2 clusters
-    var data = std.ArrayList([]f64).init(allocator);
+    var data: std.ArrayList([]f64) = .empty;
     defer {
         for (data.items) |point| {
             allocator.free(point);
         }
-        data.deinit();
+        data.deinit(allocator);
     }
 
     // Cluster 1: around (0,0)
@@ -541,7 +541,7 @@ test "OPTICS: large dataset" {
         const point = try allocator.alloc(f64, 2);
         point[0] = @as(f64, @floatFromInt(i % 10)) * 0.1;
         point[1] = @as(f64, @floatFromInt(i / 10)) * 0.1;
-        try data.append(point);
+        try data.append(allocator, point);
     }
 
     // Cluster 2: around (5,5)
@@ -549,7 +549,7 @@ test "OPTICS: large dataset" {
         const point = try allocator.alloc(f64, 2);
         point[0] = 5.0 + @as(f64, @floatFromInt(i % 10)) * 0.1;
         point[1] = 5.0 + @as(f64, @floatFromInt(i / 10)) * 0.1;
-        try data.append(point);
+        try data.append(allocator, point);
     }
 
     var optics = try OPTICS(f64).init(allocator, data.items, 0.5, 3);
@@ -578,7 +578,7 @@ test "OPTICS: cluster extraction" {
         for (clusters.items) |*cluster| {
             cluster.deinit();
         }
-        clusters.deinit();
+        clusters.deinit(allocator);
     }
 
     // Should extract clusters

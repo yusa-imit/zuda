@@ -56,4 +56,4 @@ jobs:
         run: rm -rf .zig-cache zig-out
 
       - name: Build for ${{ matrix.target }}
-        run: zig build -Dtarget=${{ matrix.target }} -Doptimize=ReleaseSafe
+        run: zig build -Dtarget=${{ matrix.target }} -Doptimize=safe

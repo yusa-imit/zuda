@@ -492,7 +492,7 @@ test "LRUCache: eviction callback" {
         }
     };
 
-    EvictTracker.evicted_keys = .{};
+    EvictTracker.evicted_keys = .empty;
     defer EvictTracker.evicted_keys.deinit(std.testing.allocator);
 
     const Cache = LRUCache(u32, u32, std.hash_map.AutoContext(u32), EvictTracker.evict);

@@ -16,7 +16,7 @@ pub fn main() !void {
 
     // Part 1: Generate synthetic signal (sum of sinusoids + noise)
     std.debug.print("Part 1: Signal Generation\n", .{});
-    std.debug.print("-" ** 50 ++ "\n", .{});
+    std.debug.print(&@as([50:0]u8, @splat('-')) ++ "\n", .{});
 
     const n: usize = 512;
     const sample_rate: f64 = 1000.0; // Hz
@@ -54,7 +54,7 @@ pub fn main() !void {
 
     // Part 2: Frequency Domain Analysis (FFT)
     std.debug.print("Part 2: Frequency Domain Analysis\n", .{});
-    std.debug.print("-" ** 50 ++ "\n", .{});
+    std.debug.print(&@as([50:0]u8, @splat('-')) ++ "\n", .{});
 
     const fft_result = try fft.rfft(f64, allocator, signal_data);
     defer allocator.free(fft_result);
@@ -94,7 +94,7 @@ pub fn main() !void {
 
     // Part 3: Lowpass Filtering (Moving Average)
     std.debug.print("Part 3: Lowpass Filtering (Moving Average)\n", .{});
-    std.debug.print("-" ** 50 ++ "\n", .{});
+    std.debug.print(&@as([50:0]u8, @splat('-')) ++ "\n", .{});
 
     const window_size: usize = 15;
     const filtered = try allocator.alloc(f64, n);
@@ -122,7 +122,7 @@ pub fn main() !void {
 
     // Part 4: Highpass Filtering (Difference)
     std.debug.print("Part 4: Highpass Filtering (Difference)\n", .{});
-    std.debug.print("-" ** 50 ++ "\n", .{});
+    std.debug.print(&@as([50:0]u8, @splat('-')) ++ "\n", .{});
 
     const highpass = try allocator.alloc(f64, n - 1);
     defer allocator.free(highpass);
@@ -143,7 +143,7 @@ pub fn main() !void {
 
     // Part 5: Windowing for Spectral Analysis
     std.debug.print("Part 5: Windowing (Hann Window)\n", .{});
-    std.debug.print("-" ** 50 ++ "\n", .{});
+    std.debug.print(&@as([50:0]u8, @splat('-')) ++ "\n", .{});
 
     const windowed = try allocator.alloc(f64, n);
     defer allocator.free(windowed);
@@ -193,7 +193,7 @@ pub fn main() !void {
 
     // Part 6: Signal Envelope Detection (Hilbert-like using magnitude)
     std.debug.print("Part 6: Envelope Detection\n", .{});
-    std.debug.print("-" ** 50 ++ "\n", .{});
+    std.debug.print(&@as([50:0]u8, @splat('-')) ++ "\n", .{});
 
     // Simple envelope: moving maximum over window
     const env_window: usize = 20;
@@ -227,7 +227,7 @@ pub fn main() !void {
 
     // Part 7: Signal Energy and Power
     std.debug.print("Part 7: Energy and Power Analysis\n", .{});
-    std.debug.print("-" ** 50 ++ "\n", .{});
+    std.debug.print(&@as([50:0]u8, @splat('-')) ++ "\n", .{});
 
     // Energy: sum of squared samples
     var energy: f64 = 0.0;
@@ -247,7 +247,7 @@ pub fn main() !void {
 
     // Part 8: Correlation Analysis (Autocorrelation at lag 1)
     std.debug.print("Part 8: Autocorrelation\n", .{});
-    std.debug.print("-" ** 50 ++ "\n", .{});
+    std.debug.print(&@as([50:0]u8, @splat('-')) ++ "\n", .{});
 
     // Lag-1 autocorrelation
     const lag = 1;

@@ -441,7 +441,7 @@ test "mapReduce: seeded model against a reference count" {
         );
         defer result.deinit(testing.allocator);
 
-        var reference = [_]i32{0} ** 10;
+        var reference: [10]i32 = @splat(0);
         for (input) |item| reference[@intCast(item)] += 1;
         var group_index: usize = 0;
         for (reference, 0..) |count, key| {

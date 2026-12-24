@@ -601,7 +601,7 @@ test "LZSS: repeat at the 4096-byte window limit round-trips" {
 test "LZSS: lookahead above the 4-bit length field is clamped" {
     const allocator = testing.allocator;
 
-    const input = "ab" ** 40;
+    const input = @as(*const [40 * 2]u8, @ptrCast(&@as([40][2]u8, @splat("ab".*))));
     const config = Config{ .window_size = 256, .lookahead_size = 40, .min_match_length = 2 };
     var compressed = try encodeWithConfig(allocator, input, config);
     defer compressed.deinit(allocator);

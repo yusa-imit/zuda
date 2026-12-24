@@ -56,7 +56,7 @@ const SilicaBTree = struct {
     }
 };
 
-pub fn main() !void {
+pub fn main(init: std.process.Init) !void {
     var gpa: std.heap.DebugAllocator(.{}) = .init;
     defer _ = gpa.deinit();
     const allocator = gpa.allocator();
@@ -68,13 +68,13 @@ pub fn main() !void {
     defer tree.deinit();
 
     // Insert key-value pairs
-    const start = std.time.nanoTimestamp();
+    const start = std.Io.Clock.awake.now(init.io).nanoseconds;
 
     try tree.insert("user:1001", "Alice");
     try tree.insert("user:1002", "Bob");
     try tree.insert("user:1003", "Charlie");
 
-    const end = std.time.nanoTimestamp();
+    const end = std.Io.Clock.awake.now(init.io).nanoseconds;
     const elapsed_ns = @as(u64, @intCast(end - start));
 
     // Lookup

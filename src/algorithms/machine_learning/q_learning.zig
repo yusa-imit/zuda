@@ -39,7 +39,6 @@
 ///
 /// References:
 /// - Watkins, C. J. C. H., & Dayan, P. (1992). Q-learning. Machine learning, 8(3-4), 279-292.
-
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 
@@ -328,7 +327,7 @@ test "QLearning: epsilon-greedy action selection" {
     try agent.setQValue(0, 2, 0.3);
 
     // With ε=0.5, should sometimes select action 1 (greedy), sometimes others (explore)
-    var action_counts = [_]usize{0} ** 3;
+    var action_counts: [3]usize = @splat(0);
     for (0..1000) |_| {
         const action = try agent.selectAction(0);
         action_counts[action] += 1;

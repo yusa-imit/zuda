@@ -73,8 +73,8 @@ pub const Config = struct {
     /// Task type
     objective: ObjectiveType = .regression,
 
-    /// Optional writer for training progress output (e.g., pass stderr.writer() to see iteration logs)
-    log_writer: ?std.io.AnyWriter = null,
+    /// Optional writer for training progress output (e.g., pass `&stderr_writer.interface` to see iteration logs)
+    log_writer: ?*std.Io.Writer = null,
 };
 
 /// Objective function type
@@ -127,7 +127,7 @@ const Tree = struct {
         self.allocator.free(self.nodes);
     }
 
-    fn predict(self: *const Tree, features: []const f64) f64 {
+    fn predict(self: *const Tree, comptime T: type, features: []const T) f64 {
         var node_idx: usize = 0;
         while (true) {
             const node = self.nodes[node_idx];
@@ -212,7 +212,7 @@ pub fn LightGBM(comptime T: type) type {
         /// Space: O(1)
         pub fn init(allocator: Allocator, config: Config) !Self {
             return Self{
-                .trees = std.ArrayList(Tree).init(allocator),
+                .trees = .empty,
                 .base_score = 0,
                 .config = config,
                 .allocator = allocator,
@@ -228,7 +228,7 @@ pub fn LightGBM(comptime T: type) type {
             for (self.trees.items) |*tree| {
                 tree.deinit();
             }
-            self.trees.deinit();
+            self.trees.deinit(self.allocator);
 
             for (self.bin_boundaries) |boundaries| {
                 self.allocator.free(boundaries);
@@ -322,7 +322,7 @@ pub fn LightGBM(comptime T: type) type {
             histograms: []const []const HistBin,
         ) !?SplitInfo {
             var best_split: ?SplitInfo = null;
-            var best_gain: T = self.config.min_split_gain;
+            var best_gain: f64 = self.config.min_split_gain;
 
             for (histograms, 0..) |hist, f| {
                 var left_grad: f64 = 0.0;
@@ -352,13 +352,15 @@ pub fn LightGBM(comptime T: type) type {
 
                     // Check minimum samples constraint
                     if (left_count < self.config.min_data_in_leaf or
-                        right_count < self.config.min_data_in_leaf) {
+                        right_count < self.config.min_data_in_leaf)
+                    {
                         continue;
                     }
 
                     // Check minimum child weight
                     if (left_hess < self.config.min_child_weight or
-                        right_hess < self.config.min_child_weight) {
+                        right_hess < self.config.min_child_weight)
+                    {
                         continue;
                     }
 
@@ -431,11 +433,11 @@ pub fn LightGBM(comptime T: type) type {
             };
 
             // Leaf queue for best-first growth
-            var leaf_queue = std.ArrayList(struct { node_idx: usize, indices: []usize, loss: f64 }).init(self.allocator);
-            defer leaf_queue.deinit();
+            var leaf_queue: std.ArrayList(struct { node_idx: usize, indices: []usize, loss: f64 }) = .empty;
+            defer leaf_queue.deinit(self.allocator);
             defer for (leaf_queue.items) |item| self.allocator.free(item.indices);
 
-            try leaf_queue.append(.{
+            try leaf_queue.append(self.allocator, .{
                 .node_idx = 0,
                 .indices = try self.allocator.dupe(usize, indices),
                 .loss = 0.0, // Will be calculated
@@ -485,14 +487,14 @@ pub fn LightGBM(comptime T: type) type {
                     tree.nodes[node_idx].right = n_nodes + 1;
 
                     // Partition indices
-                    var left_indices = std.ArrayList(usize).init(self.allocator);
-                    var right_indices = std.ArrayList(usize).init(self.allocator);
+                    var left_indices: std.ArrayList(usize) = .empty;
+                    var right_indices: std.ArrayList(usize) = .empty;
 
                     for (node_indices) |idx| {
                         if (@as(f64, @floatCast(X[idx][s.feature])) <= s.threshold) {
-                            try left_indices.append(idx);
+                            try left_indices.append(self.allocator, idx);
                         } else {
-                            try right_indices.append(idx);
+                            try right_indices.append(self.allocator, idx);
                         }
                     }
 
@@ -508,14 +510,14 @@ pub fn LightGBM(comptime T: type) type {
                         .loss = s.gain / 2.0, // Approximate
                     };
 
-                    try leaf_queue.append(.{
+                    try leaf_queue.append(self.allocator, .{
                         .node_idx = n_nodes,
-                        .indices = try left_indices.toOwnedSlice(),
+                        .indices = try left_indices.toOwnedSlice(self.allocator),
                         .loss = s.gain / 2.0,
                     });
-                    try leaf_queue.append(.{
+                    try leaf_queue.append(self.allocator, .{
                         .node_idx = n_nodes + 1,
-                        .indices = try right_indices.toOwnedSlice(),
+                        .indices = try right_indices.toOwnedSlice(self.allocator),
                         .loss = s.gain / 2.0,
                     });
 
@@ -604,11 +606,11 @@ pub fn LightGBM(comptime T: type) type {
 
                 // Update predictions
                 for (0..n) |i| {
-                    const tree_pred = tree.predict(X[i]);
+                    const tree_pred = tree.predict(T, X[i]);
                     predictions[i] += @as(T, @floatCast(self.config.learning_rate)) * @as(T, @floatCast(tree_pred));
                 }
 
-                try self.trees.append(tree);
+                try self.trees.append(self.allocator, tree);
 
                 if (self.config.log_writer != null and iter % 10 == 0) {
                     var mse: T = 0.0;
@@ -630,7 +632,7 @@ pub fn LightGBM(comptime T: type) type {
             var pred: T = self.base_score;
 
             for (self.trees.items) |*tree| {
-                const tree_pred = tree.predict(features);
+                const tree_pred = tree.predict(T, features);
                 pred += @as(T, @floatCast(self.config.learning_rate)) * @as(T, @floatCast(tree_pred));
             }
 
@@ -947,13 +949,13 @@ test "LightGBM: larger dataset" {
     const allocator = std.testing.allocator;
 
     // Generate synthetic data
-    var X_list = std.ArrayList([]f64).init(allocator);
+    var X_list: std.ArrayList([]f64) = .empty;
     defer {
         for (X_list.items) |row| allocator.free(row);
-        X_list.deinit();
+        X_list.deinit(allocator);
     }
-    var y_list = std.ArrayList(f64).init(allocator);
-    defer y_list.deinit();
+    var y_list: std.ArrayList(f64) = .empty;
+    defer y_list.deinit(allocator);
 
     var prng = std.Random.DefaultPrng.init(42);
     const random = prng.random();
@@ -963,12 +965,12 @@ test "LightGBM: larger dataset" {
         row[0] = random.float(f64) * 10.0;
         row[1] = random.float(f64) * 10.0;
         row[2] = random.float(f64) * 10.0;
-        try X_list.append(row);
+        try X_list.append(allocator, row);
 
         // y = 2*x1 + 3*x2 - x3 + noise
         const target = 2.0 * row[0] + 3.0 * row[1] - row[2] +
             (random.float(f64) - 0.5) * 2.0;
-        try y_list.append(target);
+        try y_list.append(allocator, target);
     }
 
     const config = Config{

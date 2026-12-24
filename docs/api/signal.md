@@ -1,6 +1,6 @@
 # Signal Processing Module API Reference
 
-**Version**: v2.0.0 | **Module**: `src/signal/` | **Language**: Zig 0.15.x
+**Version**: v2.0.0 | **Module**: `src/signal/` | **Language**: Zig 0.17.x
 
 ## Module Overview
 

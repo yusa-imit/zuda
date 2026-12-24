@@ -243,7 +243,7 @@ pub fn main() !void {
         std.debug.print("{d:>5.1} |{s}\n", .{ pos_val, row });
     }
 
-    std.debug.print("      +{s}\n", .{"-" ** plot_steps});
+    std.debug.print("      +{s}\n", .{&@as([plot_steps:0]u8, @splat('-'))});
     std.debug.print("       Time (steps)\n\n", .{});
 
     std.debug.print("=== Summary ===\n", .{});

@@ -352,7 +352,7 @@ fn findMatchLength(data: []const u8, pos1: usize, pos2: usize, max_len: usize) u
 /// Write block header (3 bytes)
 /// Format: [block_type:2 | is_last:1 | block_size:21]
 fn writeBlockHeader(allocator: Allocator, list: *ArrayList(u8), block_type: BlockType, block_size: usize, is_last: bool) !void {
-    const header: u32 = (@as(u32, @intFromEnum(block_type)) << 0) |
+    const header: u32 = (@as(u32, @backingInt(block_type)) << 0) |
         (@as(u32, if (is_last) @as(u32, 1) else @as(u32, 0)) << 2) |
         (@as(u32, @intCast(block_size & 0x1FFFFF)) << 3);
     try list.append(allocator, @intCast(header & 0xFF));
@@ -364,7 +364,7 @@ fn writeBlockHeader(allocator: Allocator, list: *ArrayList(u8), block_type: Bloc
 fn readBlockHeader(data: []const u8) struct { block_type: BlockType, block_size: usize, is_last: bool } {
     const header = @as(u32, data[0]) | (@as(u32, data[1]) << 8) | (@as(u32, data[2]) << 16);
     return .{
-        .block_type = @enumFromInt((header >> 0) & 0x3),
+        .block_type = @fromBackingInt(@intCast((header >> 0) & 0x3)),
         .is_last = ((header >> 2) & 0x1) == 1,
         .block_size = (header >> 3) & 0x1FFFFF,
     };

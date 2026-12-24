@@ -664,7 +664,7 @@ test "WorkStealingDeque: multiple sequential steal calls exhaust deque" {
     try deque.push(std.testing.io, 500);
 
     // Steal all via steal() in a loop until null
-    var stolen_items = [_]u32{0} ** 5;
+    var stolen_items: [5]u32 = @splat(0);
     var count: usize = 0;
     while (deque.steal()) |item| {
         if (count < 5) {

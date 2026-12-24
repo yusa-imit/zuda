@@ -13252,7 +13252,7 @@ test "DiscreteUniform: sample covers all values in range" {
     const dist = try DiscreteUniform(f64).init(0, 5);
 
     // Generate enough samples to cover all 6 values with high probability
-    var seen = [_]bool{false} ** 6;
+    var seen: [6]bool = @splat(false);
     for (0..1000) |_| {
         const s = dist.sample(rng);
         try testing.expect(s >= 0 and s <= 5);
@@ -31909,7 +31909,7 @@ test "SkewNormal xi=5, omega=2, alpha=0: empirical mean ≈ 5 (10000 samples)" {
 test "SkewNormal: multiple samples show variety" {
     var rng = std.Random.DefaultPrng.init(42);
     const dist = try SkewNormal(f64).init(0.0, 1.0, 0.5);
-    var samples = [_]f64{0.0} ** 10;
+    var samples: [10]f64 = @splat(0.0);
     for (0..10) |i| {
         samples[i] = dist.sample(rng.random());
     }
@@ -32529,7 +32529,7 @@ test "HalfCauchy: empirical median of 1000 samples ≈ gamma" {
 test "HalfCauchy: samples show variety" {
     var rng = std.Random.DefaultPrng.init(42);
     const dist = try HalfCauchy(f64).init(1.0);
-    var samples = [_]f64{0.0} ** 10;
+    var samples: [10]f64 = @splat(0.0);
     for (0..10) |i| {
         samples[i] = dist.sample(rng.random());
     }
@@ -33296,7 +33296,7 @@ test "LogUniform: empirical mean approaches theoretical mean (10000 samples, 1% 
 test "LogUniform: samples show variety (not all identical)" {
     var rng = std.Random.DefaultPrng.init(42);
     const dist = try LogUniform(f64).init(1.0, 2.0);
-    var samples = [_]f64{0.0} ** 10;
+    var samples: [10]f64 = @splat(0.0);
     for (0..10) |i| {
         samples[i] = dist.sample(rng.random());
     }
@@ -34136,7 +34136,7 @@ test "Arcsine: sample returns finite values" {
 test "Arcsine: samples show variety (not all identical)" {
     var rng = std.Random.DefaultPrng.init(42);
     const dist = try Arcsine(f64).init(0.0, 1.0);
-    var samples = [_]f64{0.0} ** 10;
+    var samples: [10]f64 = @splat(0.0);
     for (0..10) |i| {
         samples[i] = dist.sample(rng.random());
     }
@@ -35040,7 +35040,7 @@ test "Logistic: 100 samples all finite" {
 test "Logistic: samples show variety (not all identical)" {
     var rng = std.Random.DefaultPrng.init(42);
     const dist = try Logistic(f64).init(0.0, 1.0);
-    var samples = [_]f64{0.0} ** 10;
+    var samples: [10]f64 = @splat(0.0);
     for (0..10) |i| {
         samples[i] = dist.sample(rng.random());
     }
@@ -43562,7 +43562,7 @@ test "Benford: sample never produces values > 9" {
 test "Benford: empirical sample frequency converges to pmf" {
     const dist = Benford(f64).init();
     var rng = std.Random.DefaultPrng.init(42);
-    var counts: [10]u32 = [_]u32{0} ** 10;
+    var counts: [10]u32 = @splat(0);
     const n = 10000;
     for (0..n) |_| {
         const s = dist.sample(rng.random());
@@ -43671,7 +43671,7 @@ test "Benford: pmf strictly decreasing from 1 to 9" {
 test "Benford: sample covers all digits 1-9 in distribution" {
     const dist = Benford(f64).init();
     var rng = std.Random.DefaultPrng.init(42);
-    var seen: [10]bool = [_]bool{false} ** 10;
+    var seen: [10]bool = @splat(false);
     const n = 10000;
     for (0..n) |_| {
         const s = dist.sample(rng.random());
@@ -61939,7 +61939,7 @@ test "ZipfMandelbrot: sample distribution matches pmf (n=5)" {
     var prng = std.Random.DefaultPrng.init(42);
     const rng = prng.random();
 
-    var counts = [_]u64{0} ** 5;
+    var counts: [5]u64 = @splat(0);
     const trials: usize = 10000;
     for (0..trials) |_| {
         const k = dist.sample(rng);
@@ -99806,7 +99806,7 @@ test "PoissonLindley: f32 type pmf accuracy theta=1.0" {
 test "PoissonLindley: sample returns valid k" {
     const dist = try PoissonLindley(f64).init(1.0);
     var rng = std.Random.DefaultPrng.init(42);
-    for ([_]u8{0} ** 100) |_| {
+    for (0..100) |_| {
         const sample_val = dist.sample(rng.random());
         try expect(sample_val >= 0);
     }
@@ -103610,7 +103610,7 @@ test "SkewT xi=1, omega=2, alpha=3, nu=6: empirical mean matches closed form (20
 test "SkewT: multiple samples show variety" {
     var rng = std.Random.DefaultPrng.init(42);
     const dist = try SkewT(f64).init(0.0, 1.0, 1.0, 5.0);
-    var samples = [_]f64{0.0} ** 10;
+    var samples: [10]f64 = @splat(0.0);
     for (0..10) |i| {
         samples[i] = dist.sample(rng.random());
     }
@@ -104660,7 +104660,7 @@ test "SkewSlash: 100 samples all finite" {
 test "SkewSlash: multiple samples show variety" {
     var rng = std.Random.DefaultPrng.init(42);
     const dist = try SkewSlash(f64).init(0.0, 1.0, 1.0);
-    var samples = [_]f64{0.0} ** 10;
+    var samples: [10]f64 = @splat(0.0);
     for (0..10) |i| {
         samples[i] = dist.sample(rng.random());
     }
@@ -111584,8 +111584,8 @@ test "Voigt: samples vary with different seed" {
     var rng1 = std.Random.DefaultPrng.init(42);
     var rng2 = std.Random.DefaultPrng.init(99);
     const dist = try Voigt(f64).init(0.0, 1.0, 1.0);
-    var samples1 = [_]f64{0.0} ** 10;
-    var samples2 = [_]f64{0.0} ** 10;
+    var samples1: [10]f64 = @splat(0.0);
+    var samples2: [10]f64 = @splat(0.0);
     for (0..10) |i| {
         samples1[i] = dist.sample(rng1.random());
         samples2[i] = dist.sample(rng2.random());
@@ -117230,9 +117230,7 @@ pub fn JonesFaddySkewT(comptime T: type) type {
         /// Format the distribution for printing
         ///
         /// Time: O(1) | Space: O(1)
-        pub fn format(self: Self, comptime fmt: []const u8, options: std.fmt.FormatOptions, writer: anytype) !void {
-            _ = fmt;
-            _ = options;
+        pub fn format(self: Self, writer: *std.Io.Writer) !void {
             try writer.print("JonesFaddySkewT({d}, {d})", .{ self.a, self.b });
         }
     };

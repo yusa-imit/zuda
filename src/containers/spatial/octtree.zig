@@ -450,7 +450,7 @@ pub fn OctTree(comptime T: type, comptime capacity: usize) type {
         /// Query all points within a given AABB range.
         /// Time: O(k + log n) where k is number of results | Space: O(k)
         pub fn queryRange(self: *const Self, range: AABB) !std.ArrayList(Entry) {
-            var results: std.ArrayList(Entry) = .{};
+            var results: std.ArrayList(Entry) = .empty;
             results.clearAndFree(self.allocator);
             if (self.root) |root| {
                 try root.queryRange(range, self.allocator, &results);
@@ -469,7 +469,7 @@ pub fn OctTree(comptime T: type, comptime capacity: usize) type {
             var candidates = try self.queryRange(range);
             defer candidates.deinit(self.allocator);
 
-            var results: std.ArrayList(Entry) = .{};
+            var results: std.ArrayList(Entry) = .empty;
             results.clearAndFree(self.allocator);
             const radius_sq = radius * radius;
 
@@ -492,7 +492,7 @@ pub fn OctTree(comptime T: type, comptime capacity: usize) type {
         /// Returns an iterator over all points in the tree.
         /// Time: O(1) to create, O(n) to exhaust | Space: O(log n)
         pub fn iterator(self: *const Self, allocator: Allocator) !Iterator {
-            var stack: std.ArrayList(*const Node) = .{};
+            var stack: std.ArrayList(*const Node) = .empty;
             stack.clearAndFree(allocator);
             if (self.root) |root| {
                 try stack.append(allocator, root);

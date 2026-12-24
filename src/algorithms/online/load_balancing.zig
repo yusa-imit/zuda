@@ -25,6 +25,7 @@ pub const Job = struct {
 
 /// Machine state
 pub const Machine = struct {
+    allocator: Allocator,
     id: usize,
     total_load: f64,
     jobs: std.ArrayList(Job),
@@ -32,21 +33,22 @@ pub const Machine = struct {
     /// Initialize machine
     pub fn init(allocator: Allocator, id: usize) Machine {
         return .{
+            .allocator = allocator,
             .id = id,
             .total_load = 0.0,
-            .jobs = std.ArrayList(Job).init(allocator),
+            .jobs = .empty,
         };
     }
 
     /// Clean up resources
     pub fn deinit(self: *Machine) void {
-        self.jobs.deinit();
+        self.jobs.deinit(self.allocator);
     }
 
     /// Assign job to this machine
     /// Time: O(1) amortized | Space: O(1)
     pub fn assignJob(self: *Machine, job: Job) !void {
-        try self.jobs.append(job);
+        try self.jobs.append(self.allocator, job);
         self.total_load += job.load;
     }
 
@@ -91,7 +93,7 @@ pub const GreedyLoadBalancer = struct {
         for (self.machines.items) |*machine| {
             machine.deinit();
         }
-        self.machines.deinit();
+        self.machines.deinit(self.allocator);
     }
 
     /// Assign job to least loaded machine
@@ -194,7 +196,7 @@ pub const RoundRobinLoadBalancer = struct {
         for (self.machines.items) |*machine| {
             machine.deinit();
         }
-        self.machines.deinit();
+        self.machines.deinit(self.allocator);
     }
 
     /// Assign job to next machine in round-robin order

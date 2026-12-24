@@ -511,7 +511,7 @@ test "AdjacencyList: neighbors" {
     try testing.expectEqual(@as(usize, 3), neighbors.len);
 
     // Check all targets are present (order may vary)
-    var found = [_]bool{false} ** 3;
+    var found: [3]bool = @splat(false);
     for (neighbors) |edge| {
         if (edge.target == 2 and edge.weight == 10) found[0] = true;
         if (edge.target == 3 and edge.weight == 20) found[1] = true;

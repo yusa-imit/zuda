@@ -54,7 +54,7 @@ pub fn MinHash(
             const random = rng.random();
 
             var self = Self{
-                .signature = [_]u64{std.math.maxInt(u64)} ** num_hashes,
+                .signature = @splat(std.math.maxInt(u64)),
                 .params = undefined,
                 .ctx = if (@hasDecl(Context, "init")) Context.init() else .{},
             };

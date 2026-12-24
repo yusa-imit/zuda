@@ -105,14 +105,14 @@ pub fn PPO(comptime T: type, comptime S: type, comptime A: type) type {
                 .config = config,
                 .policy_params = policy_params,
                 .value_params = value_params,
-                .trajectory = std.ArrayList(Experience).init(allocator),
+                .trajectory = .empty,
             };
         }
 
         pub fn deinit(self: *Self) void {
             self.allocator.free(self.policy_params);
             self.allocator.free(self.value_params);
-            self.trajectory.deinit();
+            self.trajectory.deinit(self.allocator);
         }
 
         /// Select action using current policy π(a|s) with stochastic sampling
@@ -210,7 +210,7 @@ pub fn PPO(comptime T: type, comptime S: type, comptime A: type) type {
             const log_prob_old = try self.computeLogProb(state, action);
             const value = self.computeValue(state);
 
-            try self.trajectory.append(.{
+            try self.trajectory.append(self.allocator, .{
                 .state = state,
                 .action = action,
                 .reward = reward,
