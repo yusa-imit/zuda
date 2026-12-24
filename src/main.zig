@@ -6,7 +6,7 @@ const std = @import("std");
 pub fn main() !void {
     std.debug.print("zuda - Zig Universal Datastructures and Algorithms\n", .{});
     std.debug.print("This is a library. Import it with: const zuda = @import(\"zuda\");\n", .{});
-    std.debug.print("Version: 2.3.0\n", .{});
+    std.debug.print("Version: 3.0.0\n", .{});
 }
 
 test "simple test" {

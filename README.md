@@ -41,8 +41,7 @@ A comprehensive, production-ready library of data structures, algorithms, and sc
 
 Add to your `build.zig.zon`:
 
-> The latest release tag, v2.3.0, builds with Zig 0.15.2. `main` requires Zig 0.17.1 and ships as
-> v3.0.0; until that tag exists, pin a commit URL if you build with 0.17.
+> v3.0.0 and later require Zig 0.17.1. On Zig 0.15.2, use v2.3.0.
 
 ```zig
 .{
@@ -50,7 +49,7 @@ Add to your `build.zig.zon`:
     .version = "0.1.0",
     .dependencies = .{
         .zuda = .{
-            .url = "https://github.com/yusa-imit/zuda/archive/refs/tags/v2.3.0.tar.gz",
+            .url = "https://github.com/yusa-imit/zuda/archive/refs/tags/v3.0.0.tar.gz",
             .hash = "1220...", // Get via `zig fetch <url>`
         },
     },
@@ -347,7 +346,7 @@ Contributions welcome! Please:
 - **v0.2.0**: Phase 2 complete — Trees, spatial structures, suffix arrays/trees
 - **v0.1.0**: Phase 1 complete — Foundations (lists, queues, heaps, hash tables)
 
-**Next**: v3.0.0 — the Zig 0.17 release (`std.Io` injection, seeded PRNGs); see `CHANGELOG.md` and `docs/plans/`
+**Latest**: v3.0.0 — the Zig 0.17 release (`std.Io` injection, seeded PRNGs); see `CHANGELOG.md` and `docs/plans/`
 
 ---
 
