@@ -29,7 +29,7 @@ the tag `v3.0.0`.
 
 Do not start to use these. They are cut one after another.
 
-- every other algorithm and container
+- every container that is not in the table above
 
 `ndarray` (with `stats.random`), `linalg` and the Fourier transform (`signal`) stay until it is
 decided whether they get a repository of their own. `solve`, `inv`, `svd`, `eig` and `fft` were
