@@ -472,9 +472,6 @@ pub const algorithms = struct {
     /// Streaming algorithms (single-pass, sublinear space)
     pub const streaming = @import("algorithms/streaming.zig");
 
-    /// Machine learning algorithms (clustering, classification, pattern recognition)
-    pub const machine_learning = @import("algorithms/machine_learning.zig");
-
     /// Dynamic programming utilities
     pub const dynamic_programming = struct {
         // Longest Increasing Subsequence
@@ -886,11 +883,6 @@ test {
     _ = @import("algorithms/dynamic_programming/perfect_squares.zig");
     _ = @import("algorithms/dynamic_programming/rod_cutting.zig");
     _ = @import("algorithms/network_flow/ford_fulkerson.zig");
-    _ = @import("algorithms/machine_learning/kmeans.zig");
-    _ = @import("algorithms/machine_learning/gmm.zig");
-    _ = @import("algorithms/machine_learning/dqn.zig");
-    _ = @import("algorithms/machine_learning/ddpg.zig");
-    _ = @import("algorithms/machine_learning/tsne.zig");
     _ = @import("containers/trees/btree.zig");
     _ = @import("containers/trees/aa_tree.zig");
     _ = @import("containers/trees/avl_tree.zig");
@@ -995,38 +987,6 @@ test {
     _ = @import("algorithms/dynamic_programming/unique_paths.zig");
     _ = @import("algorithms/dynamic_programming/word_break.zig");
     _ = @import("algorithms/greedy.zig");
-    _ = @import("algorithms/machine_learning/a2c.zig");
-    _ = @import("algorithms/machine_learning/adadelta.zig");
-    _ = @import("algorithms/machine_learning/affinity_propagation.zig");
-    _ = @import("algorithms/machine_learning/bayesian_ridge.zig");
-    _ = @import("algorithms/machine_learning/crf.zig");
-    _ = @import("algorithms/machine_learning/dueling_dqn.zig");
-    _ = @import("algorithms/machine_learning/elastic_net_regression.zig");
-    _ = @import("algorithms/machine_learning/expected_sarsa.zig");
-    _ = @import("algorithms/machine_learning/gaussian_discriminant.zig");
-    _ = @import("algorithms/machine_learning/gaussian_process.zig");
-    _ = @import("algorithms/machine_learning/hidden_markov_model.zig");
-    _ = @import("algorithms/machine_learning/hierarchical_clustering.zig");
-    _ = @import("algorithms/machine_learning/lamb.zig");
-    _ = @import("algorithms/machine_learning/lars.zig");
-    _ = @import("algorithms/machine_learning/logistic_regression.zig");
-    _ = @import("algorithms/machine_learning/lookahead.zig");
-    _ = @import("algorithms/machine_learning/nadam.zig");
-    _ = @import("algorithms/machine_learning/perceptron.zig");
-    _ = @import("algorithms/machine_learning/polynomial_regression.zig");
-    _ = @import("algorithms/machine_learning/ppo.zig");
-    _ = @import("algorithms/machine_learning/q_learning.zig");
-    _ = @import("algorithms/machine_learning/rainbow.zig");
-    _ = @import("algorithms/machine_learning/reinforce.zig");
-    _ = @import("algorithms/machine_learning/rmsprop.zig");
-    _ = @import("algorithms/machine_learning/sarsa.zig");
-    _ = @import("algorithms/machine_learning/sgd.zig");
-    _ = @import("algorithms/machine_learning/spectral_clustering.zig");
-    _ = @import("algorithms/machine_learning/svm.zig");
-    _ = @import("algorithms/machine_learning/svr.zig");
-    _ = @import("algorithms/machine_learning/td3.zig");
-    _ = @import("algorithms/machine_learning/trpo.zig");
-    _ = @import("algorithms/machine_learning/voting.zig");
     _ = @import("algorithms/math/crt.zig");
     _ = @import("algorithms/math/gcd.zig");
     _ = @import("algorithms/math/modexp.zig");
