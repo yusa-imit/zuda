@@ -24,6 +24,9 @@ that is gone.
 - Every algorithm that no project imports: 23 ways to sort, compression, geometry, combinatorics and
   the like. `DFS`, `TopologicalSort`, `globMatch`, the two edit distances and `haversineDistance`
   stay.
+- Every container that no project imports, 54 of them. `LRUCache`, `AdjacencyList`, `SkipList` and
+  `HyperLogLog` stay. `PersistentArray` and `PersistentRBTree` freed memory twice, and `DaryHeap(4)`
+  gave wrong results.
 
 ## [3.0.0] - 2026-12-24
 
