@@ -21,6 +21,9 @@ that is gone.
 - `stats` apart from `random`, `numeric`, `optimize`, and `signal` apart from the Fourier transform.
   The t-test, the analysis of variance, Shapiro-Wilk, logistic regression, `rk45`, `butter` and
   `bessel_y` gave wrong numbers. Do not use them in v3.0.0 either.
+- Every algorithm that no project imports: 23 ways to sort, compression, geometry, combinatorics and
+  the like. `DFS`, `TopologicalSort`, `globMatch`, the two edit distances and `haversineDistance`
+  stay.
 
 ## [3.0.0] - 2026-12-24
 
