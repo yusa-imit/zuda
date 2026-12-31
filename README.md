@@ -29,12 +29,11 @@ the tag `v3.0.0`.
 
 Do not start to use these. They are cut one after another.
 
-- `stats`, `numeric`, `optimize`, and `signal` apart from the Fourier transform
 - every other algorithm and container
 
-`ndarray`, `linalg` and the Fourier transform (`signal.fft`) stay until it is decided whether they
-get a repository of their own. `solve`, `inv`, `svd`, `eig` and `fft` were compared with NumPy once and
-agreed; the rest of the three was not compared with anything.
+`ndarray` (with `stats.random`), `linalg` and the Fourier transform (`signal`) stay until it is
+decided whether they get a repository of their own. `solve`, `inv`, `svd`, `eig` and `fft` were
+compared with NumPy once and agreed; the rest of the three was not compared with anything.
 
 ## Use it
 

@@ -18,6 +18,9 @@ that is gone.
   to the layers in `compat`, and the C interface did not call zuda at all.
 - `algorithms.machine_learning`. 103 of its tests failed and were never run, and some of its learners
   used a made-up number in place of the gradient.
+- `stats` apart from `random`, `numeric`, `optimize`, and `signal` apart from the Fourier transform.
+  The t-test, the analysis of variance, Shapiro-Wilk, logistic regression, `rk45`, `butter` and
+  `bessel_y` gave wrong numbers. Do not use them in v3.0.0 either.
 
 ## [3.0.0] - 2026-12-24
 
