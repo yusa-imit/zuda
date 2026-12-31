@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+zuda is cut to what is used, see `docs/adr/0002-zuda-keeps-what-is-used.md`. The tag `v3.0.0` has all
+that is gone.
+
+### Removed
+- The namespaces `iterators`, `utils` and `internal`, which nothing imported, the examples, the
+  benchmarks and their steps in `build.zig`, and the guides, which described code that did not
+  compile or did not exist.
+
 ## [3.0.0] - 2026-12-24
 
 First release for Zig 0.17.1; v2.3.0 was the last one for Zig 0.15.2. Clock-derived seeds are now

@@ -5,16 +5,6 @@
 # <= 70 lines. Generated 2026-09-06 from the pre-existing codebase (plan 001 item 2) — this
 # baseline exists so `zig build tidy` is runnable and its function-length check is meaningful
 # from day one; it does not gate `zig build test` yet (see docs/plans/001-*.md item 2 note).
-bench/cache.zig:main:105
-bench/hashing.zig:main:136
-bench/lists.zig:main:121
-bench/memory_profile.zig:main:76
-bench/memory_strings.zig:main:90
-bench/queues.zig:main:174
-bench/rbtree_micro.zig:main:77
-bench/scientific_computing.zig:main:396
-bench/strings.zig:main:96
-bench/trees.zig:main:91
 build.zig:build:961
 src/algorithms/cache/fifo.zig:FIFO:157
 src/algorithms/cache/lfu.zig:LFU:198
@@ -305,9 +295,6 @@ src/containers/trees/trie.zig:Trie:453
 src/containers/trees/van_emde_boas_tree.zig:VanEmdeBoasTree:485
 src/containers/trees/van_emde_boas_tree.zig:remove:96
 src/containers/trees/wavelet_tree.zig:WaveletTree:389
-src/iterators/partition.zig:Partition:75
-src/iterators/skip.zig:Skip:105
-src/iterators/take.zig:Take:84
 src/linalg/blas.zig:rotmg:99
 src/linalg/blas.zig:symm:95
 src/linalg/blas.zig:symv:74

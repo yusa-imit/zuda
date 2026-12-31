@@ -4,7 +4,7 @@ const std = @import("std");
 // const zuda = @import("zuda");
 
 pub fn main() !void {
-    std.debug.print("zuda - Zig Universal Datastructures and Algorithms\n", .{});
+    std.debug.print("zuda - data structures and algorithms for Zig\n", .{});
     std.debug.print("This is a library. Import it with: const zuda = @import(\"zuda\");\n", .{});
     std.debug.print("Version: 3.0.0\n", .{});
 }

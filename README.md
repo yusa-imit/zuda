@@ -1,377 +1,72 @@
 # zuda
 
-> **Z**ig **U**niversal **D**atastructures and **A**lgorithms
-
-A comprehensive, production-ready library of data structures, algorithms, and scientific computing for Zig 0.17. The Zig-native alternative to NumPy/SciPy.
+Data structures and algorithms for Zig that more than one of our projects needs and that `std` does
+not have. Zig 0.17.1, no dependencies, MIT.
 
 [![CI](https://github.com/yusa-imit/zuda/actions/workflows/ci.yml/badge.svg)](https://github.com/yusa-imit/zuda/actions)
-[![Zig](https://img.shields.io/badge/zig-0.17-orange)](https://ziglang.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
----
+zuda was a catalog of everything until v3.0.0: more than 100 structures, 80 algorithms, statistics,
+machine learning. Nobody used most of it, and part of it gave wrong answers. It is being cut to what
+is used, see [ADR 0002](docs/adr/0002-zuda-keeps-what-is-used.md). Everything that is gone stays in
+the tag `v3.0.0`.
 
-## Features
+## What stays
 
-### v2.0 — Scientific Computing Platform (Stable) 🚀
-- **NDArray**: N-dimensional arrays with broadcasting, slicing, SIMD acceleration (4-8× speedup)
-- **Linear Algebra**: BLAS Level 1-3 with SIMD, decompositions (LU/QR/SVD/Cholesky/Eigen), solvers (solve/lstsq/inv/pinv)
-- **Statistics**: Descriptive stats, 209 probability distributions (PDF/CDF/sampling), hypothesis testing, regression
-- **Signal Processing**: FFT/IFFT with real FFT optimization, windowing, convolution, filtering, spectral analysis
-- **Numerical Methods**: Integration (trapezoidal/Simpson/Romberg), root finding (bisection/Newton/Brent), interpolation, ODE solvers
-- **Optimization**: Unconstrained (gradient descent/BFGS/L-BFGS/Nelder-Mead), constrained (penalty/Lagrangian/QP), LP (simplex/interior-point), auto-diff
-- **Tests**: about 22,000 `test` blocks, run by `zig build test` and CI on every pull request
-- **Comprehensive Documentation**: 7 tutorial guides (3385 lines, 100+ examples), NumPy compatibility guide
+| Name | What it is | Who uses it |
+|---|---|---|
+| `containers.cache.LRUCache` | a cache that throws out what was used longest ago | silica |
+| `containers.graphs.AdjacencyList` | a graph as lists of neighbors | zr |
+| `containers.lists.SkipList` | a sorted map | nobody yet |
+| `containers.probabilistic.HyperLogLog` | how many different values were seen, about | nobody yet |
+| `algorithms.graph.DFS` | depth-first search, finds cycles | silica |
+| `algorithms.graph.TopologicalSort` | an order in which every task comes after what it needs | nobody yet |
+| `algorithms.string.globMatch` | patterns such as `src/*.zig` | zr |
+| `algorithms.string.damerauLevenshteinDistance` | how many edits lie between two words | nobody any more |
+| `algorithms.dynamic_programming.editDistance` | the same without swaps, and the edits | zr |
+| `algorithms.geometry.haversineDistance` | the distance between two points on Earth | nobody any more |
 
-### v1.x — Data Structures & Algorithms (Stable)
-- **100+ Data Structures**: Lists, trees, graphs, heaps, spatial indexes, probabilistic structures
-- **80+ Algorithms**: Sorting, graph algorithms, string matching, dynamic programming, geometry, math
-- **Test coverage**: unit, property-based, model-based and fuzz tests
+## What goes next
 
-### Core Design
-- **Allocator-First**: Every container accepts `std.mem.Allocator` for full control
-- **Comptime-Optimized**: Parameterize behavior at compile time for zero-overhead abstractions
-- **C FFI**: Export to C, Python, Node.js, and other languages
-- **Complete Documentation**: API reference, algorithm explainers, decision guides
+Do not start to use these. They are cut one after another.
 
----
+- `compat` and the C interface
+- `algorithms.machine_learning`
+- `stats`, `numeric`, `optimize`, and `signal` apart from the Fourier transform
+- every other algorithm and container
 
-## Quick Start
+`ndarray`, `linalg` and the Fourier transform (`signal.fft`) stay until it is decided whether they
+get a repository of their own. `solve`, `inv`, `svd`, `eig` and `fft` were compared with NumPy once and
+agreed; the rest of the three was not compared with anything.
 
-### Installation
+## Use it
 
-Add to your `build.zig.zon`:
-
-> v3.0.0 and later require Zig 0.17.1. On Zig 0.15.2, use v2.3.0.
-
-```zig
-.{
-    .name = "my-project",
-    .version = "0.1.0",
-    .dependencies = .{
-        .zuda = .{
-            .url = "https://github.com/yusa-imit/zuda/archive/refs/tags/v3.0.0.tar.gz",
-            .hash = "1220...", // Get via `zig fetch <url>`
-        },
-    },
-}
+```bash
+zig fetch --save https://github.com/yusa-imit/zuda/archive/refs/tags/v3.0.0.tar.gz
 ```
 
-Update `build.zig`:
-
 ```zig
+// build.zig
 const zuda = b.dependency("zuda", .{ .target = target, .optimize = optimize });
 exe.root_module.addImport("zuda", zuda.module("zuda"));
 ```
 
-### Example
-
 ```zig
-const std = @import("std");
 const zuda = @import("zuda");
 
-pub fn main() !void {
-    const allocator = std.heap.page_allocator;
-
-    // Use a Red-Black Tree for ordered map
-    const RBTree = zuda.containers.trees.RedBlackTree;
-    fn cmp(_: void, a: i32, b: i32) std.math.Order {
-        return std.math.order(a, b);
-    }
-
-    var map = RBTree(i32, []const u8, void, cmp).init(allocator);
-    defer map.deinit();
-
-    try map.insert(42, "answer");
-    try map.insert(7, "lucky");
-
-    // Iterate in sorted order
-    var it = map.iterator();
-    while (it.next()) |entry| {
-        std.debug.print("{}: {s}\n", .{ entry.key, entry.value });
-    }
+if (zuda.algorithms.string.globMatch("src/*.zig", path)) {
+    // ...
 }
 ```
 
-**Output**:
-```
-7: lucky
-42: answer
-```
+Every container takes the allocator, says in its comments what a call costs, and has a `validate`
+that checks its inner order. Random numbers come from a seed that you pass
+([ADR 0001](docs/adr/0001-io-injection-and-seed-determinism.md)).
 
----
-
-## v2.0 — Scientific Computing
-
-zuda v2.0 transforms the library into a comprehensive scientific computing platform — the Zig-native alternative to NumPy/SciPy:
-
-```zig
-const std = @import("std");
-const zuda = @import("zuda");
-const NDArray = zuda.ndarray.NDArray;
-const linalg = zuda.linalg;
-const stats = zuda.stats;
-
-pub fn main() !void {
-    const alloc = std.heap.page_allocator;
-
-    // Create matrices
-    var A = try NDArray(f64, 2).fromSlice(alloc, &.{ 3, 3 }, &.{
-        1, 2, 3,
-        4, 5, 6,
-        7, 8, 10,
-    });
-    defer A.deinit();
-
-    var b = try NDArray(f64, 1).fromSlice(alloc, &.{3}, &.{ 1, 2, 3 });
-    defer b.deinit();
-
-    // Solve Ax = b
-    var x = try linalg.solve(alloc, A, b);
-    defer x.deinit();
-
-    // SVD decomposition
-    var result = try linalg.svd(alloc, A);
-    defer result.deinit();
-
-    // Statistics
-    const data = try NDArray(f64, 1).arange(alloc, 0, 1000, 1);
-    defer data.deinit();
-    const mu = stats.mean(data);
-    const sigma = stats.std(data);
-}
-```
-
-### NumPy vs zuda Comparison
-
-| NumPy (Python) | zuda (Zig) |
-|----------------|------------|
-| `np.array([[1,2],[3,4]])` | `NDArray(f64, 2).fromSlice(alloc, &.{2,2}, &.{1,2,3,4})` |
-| `np.zeros((3, 3))` | `NDArray(f64, 2).zeros(alloc, &.{3, 3})` |
-| `A @ B` | `linalg.matmul(alloc, A, B)` |
-| `np.linalg.solve(A, b)` | `linalg.solve(alloc, A, b)` |
-| `np.fft.fft(x)` | `signal.fft(alloc, x)` |
-| `np.mean(x)` | `stats.mean(x)` |
-| `scipy.optimize.minimize(f, x0)` | `optimize.minimize(alloc, f, x0, .{})` |
-
-**Why zuda over NumPy?**
-- No GIL — true parallelism without workarounds
-- No garbage collector — predictable latency
-- Comptime generics — zero-overhead abstractions
-- Single binary — no Python runtime dependency
-- Explicit memory — allocator-first design, no hidden allocations
-- C ABI — easy integration with any language
-
----
-
-## What's Inside
-
-### 📦 Containers
-
-| Category | Structures |
-|----------|------------|
-| **Lists & Queues** | `SkipList`, `XorLinkedList`, `UnrolledLinkedList`, `Deque`, `LockFreeQueue`, `LockFreeStack`, `WorkStealingDeque` |
-| **Hash Tables** | `CuckooHashMap`, `RobinHoodHashMap`, `SwissTable`, `ConsistentHashRing`, `PersistentHashMap` (HAMT) |
-| **Heaps** | `FibonacciHeap`, `BinomialHeap`, `PairingHeap`, `DaryHeap`, `VanEmdeBoasTree` |
-| **Trees** | `RedBlackTree`, `AVLTree`, `SplayTree`, `AATree`, `ScapegoatTree`, `BTree`, `Trie`, `RadixTree`, `SegmentTree`, `LazySegmentTree`, `FenwickTree`, `SparseTable`, `IntervalTree` |
-| **Graphs** | `AdjacencyList`, `AdjacencyMatrix`, `CompressedSparseRow`, `EdgeList` |
-| **Spatial** | `KDTree`, `RTree`, `QuadTree`, `OctTree` |
-| **Strings** | `SuffixArray`, `SuffixTree`, `Rope`, `BKTree` |
-| **Caches** | `LRUCache`, `LFUCache`, `ARCCache` |
-| **Probabilistic** | `BloomFilter`, `CuckooFilter`, `CountMinSketch`, `HyperLogLog`, `MinHash` |
-| **Persistent** | `PersistentArray`, `PersistentHashMap`, `PersistentRBTree` |
-| **Specialized** | `DisjointSet`, `DancingLinks`, `ConcurrentSkipList` |
-
-### 🧮 Algorithms
-
-| Category | Algorithms |
-|----------|------------|
-| **Sorting** | TimSort, IntroSort, RadixSort, CountingSort, MergeSort (3 variants), BlockSort |
-| **Graph** | BFS, DFS, Dijkstra, Bellman-Ford, A*, Floyd-Warshall, Johnson, Kruskal, Prim, Borůvka, Tarjan SCC, Kosaraju SCC, Bridges, Articulation Points, Topological Sort, Edmonds-Karp, Dinic, Push-Relabel, Hopcroft-Karp, Hungarian |
-| **String** | KMP, Boyer-Moore, Rabin-Karp, Aho-Corasick, Z-algorithm |
-| **DP** | LIS, LCS, Edit Distance, Knapsack, Binary Search variants |
-| **Geometry** | Convex Hull (Graham, Jarvis), Closest Pair, Haversine, Geohash |
-| **Math** | GCD/LCM, ModExp, Miller-Rabin, Sieve of Eratosthenes, CRT, NTT |
-
----
-
-## Documentation
-
-| Document | Description |
-|----------|-------------|
-| **[Getting Started](docs/GETTING_STARTED.md)** | Installation, examples, common patterns |
-| **[API Reference](docs/API.md)** | Complete API documentation for v1.x structures and algorithms |
-| **[Scientific Computing Guides](docs/guides/README.md)** | Comprehensive tutorials for v2.0 modules (NDArray, linalg, stats, signal, numeric, optimize) |
-| **[NumPy Compatibility](docs/NUMPY_COMPATIBILITY.md)** | NumPy → zuda migration guide (70+ function mappings) |
-| **[Algorithm Explainers](docs/ALGORITHMS.md)** | Conceptual guides for how algorithms work |
-| **[Changelog](CHANGELOG.md)** | Detailed release history and migration notes |
-| **[Decision Guide](docs/GUIDE.md)** | Choose the right data structure for your use case |
-| **[PRD](docs/PRD.md)** | Product requirements and development roadmap |
-
----
-
-## Real-World Usage
-
-zuda is designed to replace hand-rolled data structures in real projects:
-
-| Project | Current Implementation | zuda Replacement | Status |
-|---------|------------------------|------------------|--------|
-| **[zr](https://github.com/yusa-imit/zr)** (task runner) | Custom DAG + topological sort (323 LOC) | `AdjacencyList` + `TopologicalSort` | Phase 3 ✅ |
-| **[silica](https://github.com/yusa-imit/silica)** (RDBMS) | Custom B+Tree (4300 LOC), LRU cache (1237 LOC) | `BTree`, `LRUCache` | Phase 2/4 ✅ |
-| **[zoltraak](https://github.com/yusa-imit/zoltraak)** (Redis-compatible server) | Custom sorted set, HyperLogLog | `SkipList`, `HyperLogLog`, `Geohash` | Phase 1/4 ✅ |
-
-
----
-
-## Performance
-
-Selected benchmarks (see [API.md](docs/API.md#performance-targets-v050) for full targets):
-
-| Operation | Target | Status |
-|-----------|--------|--------|
-| RedBlackTree insert (1M keys) | ≤ 200 ns/op | ✅ |
-| RedBlackTree lookup (1M keys) | ≤ 150 ns/op | ✅ |
-| FibonacciHeap decrease-key | ≤ 50 ns amortized | ✅ |
-| BloomFilter lookup | ≥ 100M ops/sec | ✅ |
-
----
-
-## Testing
+## Work on it
 
 ```bash
-# Run the whole test suite (several minutes)
-zig build test
-
-# Cross-compile for 6 targets
-zig build -Dtarget=x86_64-linux-gnu
-zig build -Dtarget=aarch64-linux-gnu
-zig build -Dtarget=x86_64-macos
-zig build -Dtarget=aarch64-macos
-zig build -Dtarget=x86_64-windows
-zig build -Dtarget=wasm32-wasi
+zig build test    # all tests, takes minutes
 ```
 
----
-
-## C FFI
-
-Build shared library with C headers:
-
-```bash
-zig build -Dshared=true
-```
-
-Output:
-- `zig-out/lib/libzuda.a`
-- `zig-out/include/zuda.h`
-
-**C Example**:
-```c
-#include <zuda.h>
-
-ZudaHashMap* map = zuda_hash_map_create();
-zuda_hash_map_put(map, "key", "value");
-const char* val = zuda_hash_map_get(map, "key");
-zuda_hash_map_destroy(map);
-```
-
-**Python Example**:
-```python
-from zuda import HashMap
-hm = HashMap()
-hm.put("key", "value")
-print(hm.get("key"))  # "value"
-```
-
-See [examples/FFI_README.md](examples/FFI_README.md) for Python, Node.js, and other language bindings.
-
----
-
-## Roadmap
-
-### v1.x — Data Structures & Algorithms (Complete)
-- [x] **Phase 1**: Lists, queues, heaps, hash tables
-- [x] **Phase 2**: Trees, spatial structures, strings
-- [x] **Phase 3**: Graph algorithms
-- [x] **Phase 4**: Sorting, string algorithms, probabilistic, caches, geometry, math, DP
-- [x] **Phase 5**: Concurrent, persistent, exotic, C API, FFI
-- [x] **v1.0**: Documentation, decision guides, consumer migration support
-
-### v2.0 — Scientific Computing (Shipped in v2.0.0)
-- [x] **Phase 6**: NDArray foundation (multi-dimensional array, broadcasting, element-wise ops)
-- [x] **Phase 7**: Linear algebra (BLAS, decompositions, solvers, sparse matrices)
-- [x] **Phase 8**: Statistics & random (distributions, hypothesis testing, regression)
-- [x] **Phase 9**: Transforms & signal processing (FFT, convolution, filtering)
-- [x] **Phase 10**: Numerical methods (integration, interpolation, ODE solvers, root finding)
-- [x] **Phase 11**: Optimization (gradient descent, L-BFGS, linear programming, auto-diff)
-- [x] **Phase 12**: v2.0 integration, SIMD acceleration, NumPy compatibility guide
-
-See [PRD.md](docs/PRD.md) for detailed roadmap and [milestones.md](docs/milestones.md) for progress tracking.
-
----
-
-## Contributing
-
-Contributions welcome! Please:
-
-1. Check existing issues or create a new one
-2. Fork and create a feature branch
-4. Add tests for new functionality
-5. Ensure `zig build test` passes
-6. Submit a pull request
-
-**Bug Reports**: https://github.com/yusa-imit/zuda/issues
-
----
-
-## Design Principles
-
-1. **Allocator-First**: Every container accepts `std.mem.Allocator` - never hardcode allocator
-2. **Comptime Configuration**: Parameterize behavior at compile time (comparators, hash functions, branching factors)
-3. **Iterator Protocol**: All iterable containers expose `next() -> ?T`
-4. **Complexity Contracts**: Every public function documents Big-O in doc comments
-5. **Invariant Validation**: Every container provides `validate()` method
-6. **No Panics**: Library code returns errors, caller decides
-7. **Memory Safety**: Leak-free (verified with `std.testing.allocator`)
-
-
----
-
-## Version History
-
-- **v1.14.0** (2026-03-20): Ergonomic enhancements — reverse iterators, convenience constructors, 112 new tests
-- **v1.0.0** (2026-03-14): Stable release — 100+ data structures, 80+ algorithms, C FFI, 746 tests
-- **v0.5.0** (2026-03-13): Phase 5 complete — C API, FFI bindings, persistent structures, exotic containers
-- **v0.4.0**: Phase 4 complete — Probabilistic structures, caches, geometry, math, DP utilities
-- **v0.3.0**: Phase 3 complete — Graph algorithms (shortest paths, MST, flow, matching)
-- **v0.2.0**: Phase 2 complete — Trees, spatial structures, suffix arrays/trees
-- **v0.1.0**: Phase 1 complete — Foundations (lists, queues, heaps, hash tables)
-
-**Latest**: v3.0.0 — the Zig 0.17 release (`std.Io` injection, seeded PRNGs); see `CHANGELOG.md` and `docs/plans/`
-
----
-
-## License
-
-MIT License - see [LICENSE](LICENSE) file for details.
-
----
-
-## Acknowledgments
-
-Inspired by:
-- **Zig Standard Library**: `std.ArrayList`, `std.HashMap`, `std.PriorityQueue`
-- **Boost C++ Libraries**: Comprehensive STL-style containers
-- **NumPy / SciPy**: NDArray design, scientific computing API surface
-- **Eigen**: Template-based linear algebra design patterns
-- **LAPACK / OpenBLAS / FFTW**: Performance reference implementations
-- **CLRS**: *Introduction to Algorithms* (3rd edition)
-- **Sedgewick**: *Algorithms* (4th edition)
-- **Knuth**: *The Art of Computer Programming*
-- **Google Abseil**: SwissTable implementation
-- **Clojure**: Persistent data structures (HAMT)
-
-Developed with **[Claude Code](https://github.com/anthropics/claude-code)** - autonomous AI development.
-
----
-
-**Ready to build?** → [Getting Started](docs/GETTING_STARTED.md) | [API Reference](docs/API.md) | [Choose a Data Structure](docs/GUIDE.md)
+A new file needs a project that imports it, tests against a second implementation, and a line in the
+table above.
