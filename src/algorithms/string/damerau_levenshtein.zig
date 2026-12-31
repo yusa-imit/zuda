@@ -186,8 +186,8 @@ test "damerau_levenshtein: single transposition" {
 test "damerau_levenshtein: multiple operations" {
     const allocator = std.testing.allocator;
     try std.testing.expectEqual(3, try distance(allocator, "kitten", "sitting"));
-    try std.testing.expectEqual(2, try distance(allocator, "saturday", "sunday"));
-    try std.testing.expectEqual(3, try distance(allocator, "rosettacode", "raisethysword"));
+    try std.testing.expectEqual(3, try distance(allocator, "saturday", "sunday"));
+    try std.testing.expectEqual(8, try distance(allocator, "rosettacode", "raisethysword"));
 }
 
 test "damerau_levenshtein: transposition vs levenshtein" {
@@ -208,8 +208,11 @@ test "damerau_levenshtein: normalized distance" {
     // Identical strings
     try std.testing.expectApproxEqAbs(0.0, try normalizedDistance(allocator, "hello", "hello"), epsilon);
 
-    // Completely different (5 chars)
-    try std.testing.expectApproxEqAbs(1.0, try normalizedDistance(allocator, "hello", "world"), epsilon);
+    // Nothing in common
+    try std.testing.expectApproxEqAbs(1.0, try normalizedDistance(allocator, "abc", "xyz"), epsilon);
+
+    // Only the "l" stays: 4 of 5
+    try std.testing.expectApproxEqAbs(0.8, try normalizedDistance(allocator, "hello", "world"), epsilon);
 
     // Partial similarity
     const dist = try normalizedDistance(allocator, "kitten", "sitting");
@@ -275,11 +278,10 @@ test "damerau_levenshtein: find all similar" {
     var result = try findAllSimilar(allocator, "hello", &candidates, 1);
     defer result.deinit(allocator);
 
-    // "hello" (exact), "helo" (del), "help" (sub), "helo" (del)
-    try std.testing.expectEqual(4, result.items.len);
+    // "hello" (exact), "helo" (del), "helo" (del). "help" is two edits away.
+    try std.testing.expectEqual(3, result.items.len);
     try std.testing.expect(std.mem.findScalar(usize, result.items, 0) != null); // hello
     try std.testing.expect(std.mem.findScalar(usize, result.items, 1) != null); // helo
-    try std.testing.expect(std.mem.findScalar(usize, result.items, 2) != null); // help
     try std.testing.expect(std.mem.findScalar(usize, result.items, 4) != null); // helo
 }
 

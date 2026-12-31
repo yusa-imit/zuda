@@ -27,6 +27,13 @@ that is gone.
 - Every container that no project imports, 54 of them. `LRUCache`, `AdjacencyList`, `SkipList` and
   `HyperLogLog` stay. `PersistentArray` and `PersistentRBTree` freed memory twice, and `DaryHeap(4)`
   gave wrong results.
+- The program `zuda` and `zig build run`. It printed three lines about the library.
+
+### Fixed
+- `zig build test` runs every test there is. 343 failed and were left out before (#93). All but three
+  are gone with their code, and those three, of `damerauLevenshteinDistance`, expected a wrong number.
+- `zig build` compiles the library for the target. It compiled nothing but the program before, so the
+  builds for macOS, Windows and WASI in CI proved nothing.
 
 ## [3.0.0] - 2026-12-24
 

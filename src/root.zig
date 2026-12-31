@@ -83,11 +83,7 @@ pub const algorithms = struct {
     };
 };
 
-/// Scientific computing modules (v2.0 track)
-// TEMPORARILY DISABLED: NDArray has fundamental design issues (Issue #16)
-// - Compile-time ndim conflicts with runtime reshape operations
-// - sumAxis/prodAxis return type mismatches
-/// N-dimensional arrays (v2.0 track)
+/// N-dimensional arrays
 /// NOTE: Axis-reduction functions (sumAxis, prodAxis, minAxis, maxAxis, meanAxis) removed
 /// due to Zig type system limitations (cannot return different comptime ndim parameter).
 pub const ndarray = struct {
@@ -98,7 +94,7 @@ pub const ndarray = struct {
     pub const simd_ops = @import("ndarray/simd_ops.zig");
 };
 
-/// Linear algebra operations (v2.0 track)
+/// Linear algebra operations
 pub const linalg = struct {
     /// BLAS Level 1 — Vector-vector operations
     pub const blas = @import("linalg/blas.zig");
@@ -136,44 +132,32 @@ pub const signal = struct {
     pub const fft2d = @import("signal/fft2d.zig");
 };
 
+// `refAllDecls` does not look into the namespaces above, so every file with tests is named here: a
+// test that is not named is never compiled.
 test {
-    // NOTE: We previously had a large test block that referenced all containers/algorithms.
-    // This caused CI to hang due to excessive compilation time (compiling 100+ test suites).
-    // Individual module tests are already run via `zig build test`, so this refAll is sufficient.
-    std.testing.refAllDecls(@This());
-
-    // Explicitly import stats modules to trigger their tests
-    _ = @import("stats/random.zig");
-
-    // Explicitly import signal modules to trigger their tests
-    _ = @import("signal/fft.zig");
-    _ = @import("signal/fft2d.zig");
-
-    // Explicitly import containers modules whose tests are only reachable through a nested
-    // pub-const re-export -- refAllDecls is non-recursive, so without this line these tests
-    // silently never run under `zig build test` (see issue #38).
-    _ = @import("linalg/sparse.zig");
-    _ = @import("linalg/preconditioner.zig");
-    _ = @import("linalg/iterative.zig");
-    _ = @import("linalg/decompositions.zig");
-    _ = @import("linalg/lu.zig");
-    _ = @import("linalg/solve.zig");
-    _ = @import("linalg/properties.zig");
-    _ = @import("linalg/blas.zig");
-    _ = @import("linalg/simd_blas.zig");
-    _ = @import("algorithms/geometry/haversine.zig");
     _ = @import("algorithms/dynamic_programming/edit_distance.zig");
-    _ = @import("containers/graphs/adjacency_list.zig");
-    _ = @import("algorithms/graph/topological_sort.zig");
+    _ = @import("algorithms/geometry/haversine.zig");
     _ = @import("algorithms/graph/dfs.zig");
+    _ = @import("algorithms/graph/topological_sort.zig");
+    _ = @import("algorithms/string/damerau_levenshtein.zig");
     _ = @import("algorithms/string/glob_match.zig");
-
-    // These were reachable only through nested re-exports, so their tests were never compiled. Files
-    // that are still not imported here compile too, but have failing tests that never ran.
     _ = @import("containers/cache/lru_cache.zig");
+    _ = @import("containers/graphs/adjacency_list.zig");
     _ = @import("containers/lists/skip_list.zig");
     _ = @import("containers/probabilistic/hyperloglog.zig");
+    _ = @import("linalg/blas.zig");
+    _ = @import("linalg/decompositions.zig");
+    _ = @import("linalg/iterative.zig");
+    _ = @import("linalg/lu.zig");
+    _ = @import("linalg/preconditioner.zig");
+    _ = @import("linalg/properties.zig");
+    _ = @import("linalg/simd_blas.zig");
+    _ = @import("linalg/solve.zig");
+    _ = @import("linalg/sparse.zig");
     _ = @import("ndarray/ndarray.zig");
     _ = @import("ndarray/simd_ops.zig");
+    _ = @import("signal/fft.zig");
+    _ = @import("signal/fft2d.zig");
     _ = @import("signal/simd_fft.zig");
+    _ = @import("stats/random.zig");
 }
