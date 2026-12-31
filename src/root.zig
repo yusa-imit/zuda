@@ -625,16 +625,6 @@ pub const algorithms = struct {
     };
 };
 
-/// Compatibility layers for consumer project migration
-pub const compat = struct {
-    /// Compatibility layer for silica's BTree API (4,300 LOC replacement)
-    pub const silica_btree = @import("compat/silica_btree.zig");
-    /// Compatibility layer for zr's DAG API (715 LOC replacement)
-    pub const zr_dag = @import("compat/zr_dag.zig");
-    /// Compatibility layer for zoltraak's SortedSet API (1,800 LOC replacement)
-    pub const zoltraak_sortedset = @import("compat/zoltraak_sortedset.zig");
-};
-
 /// Scientific computing modules (v2.0 track)
 // TEMPORARILY DISABLED: NDArray has fundamental design issues (Issue #16)
 // - Compile-time ndim conflicts with runtime reshape operations
@@ -794,7 +784,6 @@ test {
     // pub-const re-export -- refAllDecls is non-recursive, so without this line these tests
     // silently never run under `zig build test` (see issue #38).
     _ = @import("containers/lists/concurrent_skip_list.zig");
-    _ = @import("compat/zoltraak_sortedset.zig");
     _ = @import("containers/queues/deque.zig");
     _ = @import("containers/queues/work_stealing_deque.zig");
     _ = @import("algorithms/parallel/map_reduce.zig");
@@ -958,8 +947,6 @@ test {
     _ = @import("algorithms/string/run_length_encoding.zig");
     _ = @import("algorithms/string/smith_waterman.zig");
     _ = @import("algorithms/string/z_algorithm.zig");
-    _ = @import("compat/silica_btree.zig");
-    _ = @import("compat/zr_dag.zig");
 
     // These were reachable only through nested re-exports, so their tests were never compiled. Files
     // that are still not imported here compile too, but have failing tests that never ran.

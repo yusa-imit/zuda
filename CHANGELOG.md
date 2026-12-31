@@ -14,6 +14,8 @@ that is gone.
 - The namespaces `iterators`, `utils` and `internal`, which nothing imported, the examples, the
   benchmarks and their steps in `build.zig`, and the guides, which described code that did not
   compile or did not exist.
+- `compat` and the C interface (`src/ffi`, `include/zuda.h`, `zig build -Dshared`). No project moved
+  to the layers in `compat`, and the C interface did not call zuda at all.
 
 ## [3.0.0] - 2026-12-24
 

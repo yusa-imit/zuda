@@ -29,7 +29,6 @@ the tag `v3.0.0`.
 
 Do not start to use these. They are cut one after another.
 
-- `compat` and the C interface
 - `algorithms.machine_learning`
 - `stats`, `numeric`, `optimize`, and `signal` apart from the Fourier transform
 - every other algorithm and container
