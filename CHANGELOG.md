@@ -16,6 +16,8 @@ that is gone.
   compile or did not exist.
 - `compat` and the C interface (`src/ffi`, `include/zuda.h`, `zig build -Dshared`). No project moved
   to the layers in `compat`, and the C interface did not call zuda at all.
+- `algorithms.machine_learning`. 103 of its tests failed and were never run, and some of its learners
+  used a made-up number in place of the gradient.
 
 ## [3.0.0] - 2026-12-24
 
