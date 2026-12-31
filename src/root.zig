@@ -1,23 +1,9 @@
-//! zuda - Zig Universal Datastructures and Algorithms
+//! Data structures and algorithms that `std` does not have. The README lists what stays and what is
+//! being cut.
 //!
-//! A comprehensive library of data structures and algorithms for Zig.
-//!
-//! ## Usage
-//!
-//! Add zuda to your `build.zig.zon`:
-//! ```zig
-//! .dependencies = .{
-//!     .zuda = .{
-//!         .url = "https://github.com/yourusername/zuda/archive/refs/tags/v0.1.0.tar.gz",
-//!         .hash = "...",
-//!     },
-//! },
-//! ```
-//!
-//! Then import in your code:
 //! ```zig
 //! const zuda = @import("zuda");
-//! const SkipList = zuda.containers.lists.SkipList;
+//! const LRUCache = zuda.containers.cache.LRUCache;
 //! ```
 
 // Increase comptime evaluation budget for large library with many imports
@@ -639,25 +625,6 @@ pub const algorithms = struct {
     };
 };
 
-/// Iterator adaptors and utilities
-pub const iterators = struct {
-    pub const Map = @import("iterators/map.zig").Map;
-    pub const Filter = @import("iterators/filter.zig").Filter;
-    pub const Chain = @import("iterators/chain.zig").Chain;
-    pub const Zip = @import("iterators/zip.zig").Zip;
-    pub const Take = @import("iterators/take.zig").Take;
-    pub const TakeWhile = @import("iterators/take_while.zig").TakeWhile;
-    pub const Skip = @import("iterators/skip.zig").Skip;
-    pub const SkipWhile = @import("iterators/skip_while.zig").SkipWhile;
-    pub const Enumerate = @import("iterators/enumerate.zig").Enumerate;
-    pub const FlatMap = @import("iterators/flat_map.zig").FlatMap;
-    pub const Partition = @import("iterators/partition.zig").Partition;
-    pub const collect = @import("iterators/collect.zig").collect;
-};
-
-/// Utility functions for working with containers (comparators, hash functions, etc.)
-pub const utils = @import("utils.zig");
-
 /// Compatibility layers for consumer project migration
 pub const compat = struct {
     /// Compatibility layer for silica's BTree API (4,300 LOC replacement)
@@ -784,12 +751,6 @@ pub const optimize = struct {
     pub const autodiff = @import("optimize/autodiff.zig");
 };
 
-/// Internal utilities (not part of public API)
-pub const internal = struct {
-    pub const testing = @import("internal/testing.zig");
-    pub const bench = @import("internal/bench.zig");
-};
-
 test {
     // NOTE: We previously had a large test block that referenced all containers/algorithms.
     // This caused CI to hang due to excessive compilation time (compiling 100+ test suites).
@@ -850,18 +811,6 @@ test {
     _ = @import("linalg/properties.zig");
     _ = @import("linalg/blas.zig");
     _ = @import("linalg/simd_blas.zig");
-    _ = @import("iterators/map.zig");
-    _ = @import("iterators/filter.zig");
-    _ = @import("iterators/chain.zig");
-    _ = @import("iterators/zip.zig");
-    _ = @import("iterators/take.zig");
-    _ = @import("iterators/take_while.zig");
-    _ = @import("iterators/skip.zig");
-    _ = @import("iterators/skip_while.zig");
-    _ = @import("iterators/enumerate.zig");
-    _ = @import("iterators/flat_map.zig");
-    _ = @import("iterators/partition.zig");
-    _ = @import("iterators/collect.zig");
     _ = @import("algorithms/backtracking/combination_sum.zig");
     _ = @import("algorithms/backtracking/hamiltonian.zig");
     _ = @import("algorithms/backtracking/knights_tour.zig");
@@ -1011,9 +960,6 @@ test {
     _ = @import("algorithms/string/z_algorithm.zig");
     _ = @import("compat/silica_btree.zig");
     _ = @import("compat/zr_dag.zig");
-    _ = @import("internal/testing.zig");
-    _ = @import("internal/bench.zig");
-    _ = @import("utils/perf.zig");
 
     // These were reachable only through nested re-exports, so their tests were never compiled. Files
     // that are still not imported here compile too, but have failing tests that never ran.
@@ -1137,9 +1083,4 @@ test {
     _ = @import("ndarray/simd_ops.zig");
     _ = @import("optimize/autodiff.zig");
     _ = @import("signal/simd_fft.zig");
-    _ = @import("utils.zig");
-    _ = @import("utils/builder.zig");
-    _ = @import("utils/compare.zig");
-    _ = @import("utils/debug.zig");
-    _ = @import("utils/hash.zig");
 }

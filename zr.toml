@@ -1,7 +1,7 @@
 [project]
 name = "zuda"
 version = "3.0.0"
-description = "Zig Universal Datastructures and Algorithms — comprehensive DSA library"
+description = "Zig Universal Datastructures and Algorithms — data structures and algorithms that std does not have"
 
 [toolchains.zig]
 version = "0.17.1"
@@ -39,11 +39,11 @@ deps = ["build"]
 # ─── Code Quality ─────────────────────────────────────────────────────
 
 [tasks.fmt]
-cmd = "zig fmt src/ && (test -d tests && zig fmt tests/ || true) && (test -d bench && zig fmt bench/ || true) && (test -d examples && zig fmt examples/ || true)"
+cmd = "zig fmt src/ && (test -d tests && zig fmt tests/ || true)"
 description = "Format all Zig source files"
 
 [tasks.fmt-check]
-cmd = "zig fmt --check src/ && (test -d tests && zig fmt --check tests/ || true) && (test -d bench && zig fmt --check bench/ || true) && (test -d examples && zig fmt --check examples/ || true)"
+cmd = "zig fmt --check src/ && (test -d tests && zig fmt --check tests/ || true)"
 description = "Check formatting without modifying"
 
 [tasks.lint]
@@ -54,17 +54,6 @@ description = "Lint: check formatting of library source"
 cmd = "zig build test"
 description = "Validate: build + all tests pass"
 deps = ["fmt-check"]
-
-# ─── Benchmarks ───────────────────────────────────────────────────────
-
-[tasks.bench]
-cmd = "zig build -Doptimize=fast run"
-description = "Run benchmarks (fast)"
-deps = ["build"]
-
-[tasks.bench-safe]
-cmd = "zig build -Doptimize=safe run"
-description = "Run benchmarks (safe, with safety checks)"
 
 # ─── Cross-Compilation ───────────────────────────────────────────────
 
