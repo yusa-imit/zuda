@@ -6,11 +6,11 @@ not have. Zig 0.17.1, no dependencies, MIT.
 [![CI](https://github.com/yusa-imit/zuda/actions/workflows/ci.yml/badge.svg)](https://github.com/yusa-imit/zuda/actions)
 
 zuda was a catalog of everything until v3.0.0: more than 100 structures, 80 algorithms, statistics,
-machine learning. Nobody used most of it, and part of it gave wrong answers. It is being cut to what
-is used, see [ADR 0002](docs/adr/0002-zuda-keeps-what-is-used.md). Everything that is gone stays in
-the tag `v3.0.0`.
+machine learning. Nobody used most of it, and part of it gave wrong answers, so it was cut to what is
+used, see [ADR 0002](docs/adr/0002-zuda-keeps-what-is-used.md). Everything that is gone stays in the
+tag `v3.0.0`, and v3.0.0 is still the newest release.
 
-## What stays
+## What is in it
 
 | Name | What it is | Who uses it |
 |---|---|---|
@@ -24,12 +24,6 @@ the tag `v3.0.0`.
 | `algorithms.string.damerauLevenshteinDistance` | how many edits lie between two words | nobody any more |
 | `algorithms.dynamic_programming.editDistance` | the same without swaps, and the edits | zr |
 | `algorithms.geometry.haversineDistance` | the distance between two points on Earth | nobody any more |
-
-## What goes next
-
-Do not start to use these. They are cut one after another.
-
-- every container that is not in the table above
 
 `ndarray` (with `stats.random`), `linalg` and the Fourier transform (`signal`) stay until it is
 decided whether they get a repository of their own. `solve`, `inv`, `svd`, `eig` and `fft` were
