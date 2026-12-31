@@ -55,5 +55,6 @@ jobs:
       - name: Clear Zig cache
         run: rm -rf .zig-cache zig-out
 
+      # Compiles the tests too, so all code is built for the target.
       - name: Build for ${{ matrix.target }}
-        run: zig build -Dtarget=${{ matrix.target }} -Doptimize=safe
+        run: zig build -Dtarget=${{ matrix.target }}

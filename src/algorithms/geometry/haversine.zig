@@ -70,7 +70,7 @@ pub fn distance(from: Coord, to: Coord, radius: f64) f64 {
 
     const a = math.pow(f64, math.sin(dlat / 2.0), 2.0) +
         math.cos(lat1) * math.cos(lat2) *
-        math.pow(f64, math.sin(dlon / 2.0), 2.0);
+            math.pow(f64, math.sin(dlon / 2.0), 2.0);
 
     const c = 2.0 * math.atan2(math.sqrt(a), math.sqrt(1.0 - a));
 

@@ -3,18 +3,11 @@ name = "zuda"
 version = "3.0.0"
 description = "Zig Universal Datastructures and Algorithms — data structures and algorithms that std does not have"
 
-[toolchains.zig]
-version = "0.17.1"
-auto_install = true
-
 # ─── Core Tasks ───────────────────────────────────────────────────────
 
 [tasks.build]
 cmd = "zig build"
 description = "Build the library"
-cache = true
-inputs = ["src/**/*.zig", "build.zig", "build.zig.zon"]
-outputs = ["zig-out/"]
 
 [tasks.test]
 cmd = "zig build test"
@@ -29,11 +22,6 @@ description = "Run tests without build dependency"
 cmd = "zig build test -- --fuzz"
 description = "Run fuzz tests"
 timeout_ms = 3600000
-deps = ["build"]
-
-[tasks.run]
-cmd = "zig build run"
-description = "Run the executable"
 deps = ["build"]
 
 # ─── Code Quality ─────────────────────────────────────────────────────
@@ -58,27 +46,27 @@ deps = ["fmt-check"]
 # ─── Cross-Compilation ───────────────────────────────────────────────
 
 [tasks.cross-linux-x86]
-cmd = "zig build -Dtarget=x86_64-linux-gnu -Doptimize=safe"
+cmd = "zig build -Dtarget=x86_64-linux-gnu"
 description = "Cross-compile for x86_64 Linux"
 
 [tasks.cross-linux-arm]
-cmd = "zig build -Dtarget=aarch64-linux-gnu -Doptimize=safe"
+cmd = "zig build -Dtarget=aarch64-linux-gnu"
 description = "Cross-compile for aarch64 Linux"
 
 [tasks.cross-macos-x86]
-cmd = "zig build -Dtarget=x86_64-macos-none -Doptimize=safe"
+cmd = "zig build -Dtarget=x86_64-macos-none"
 description = "Cross-compile for x86_64 macOS"
 
 [tasks.cross-macos-arm]
-cmd = "zig build -Dtarget=aarch64-macos-none -Doptimize=safe"
+cmd = "zig build -Dtarget=aarch64-macos-none"
 description = "Cross-compile for aarch64 macOS"
 
 [tasks.cross-windows-x86]
-cmd = "zig build -Dtarget=x86_64-windows-msvc -Doptimize=safe"
+cmd = "zig build -Dtarget=x86_64-windows-msvc"
 description = "Cross-compile for x86_64 Windows"
 
 [tasks.cross-windows-arm]
-cmd = "zig build -Dtarget=aarch64-windows-msvc -Doptimize=safe"
+cmd = "zig build -Dtarget=aarch64-windows-msvc"
 description = "Cross-compile for aarch64 Windows"
 
 [tasks.cross-all]
