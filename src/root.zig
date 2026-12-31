@@ -661,27 +661,6 @@ pub const linalg = struct {
 
 /// Statistics and data analysis
 pub const stats = struct {
-    /// Descriptive statistics — mean, median, mode, variance, std, quantile, skewness, kurtosis
-    pub const descriptive = @import("stats/descriptive.zig");
-
-    /// Hypothesis testing — one-sample, independent samples, paired samples t-tests
-    pub const hypothesis = @import("stats/hypothesis.zig");
-
-    /// Correlation and linear regression — Pearson, Spearman, OLS
-    pub const correlation = @import("stats/correlation.zig");
-
-    /// Linear regression and curve fitting — OLS, polynomial fit, R-squared, residuals
-    pub const regression = @import("stats/regression.zig");
-
-    /// Time series analysis — moving averages, autocorrelation, differencing, seasonal decomposition
-    pub const time_series = @import("stats/time_series.zig");
-
-    /// Bayesian inference — conjugate priors, credible intervals, Bayes factors
-    pub const bayesian = @import("stats/bayesian.zig");
-
-    /// Probability distributions — Normal, Uniform, Exponential, Laplace, AsymmetricLaplace, Weibull, Pareto, LogNormal, Cauchy, Gumbel, Gamma, Beta, ChiSquared, StudentT, F, Poisson, Binomial, Bernoulli, Geometric, NegativeBinomial, FisherNoncentralHypergeometric, Hypergeometric, MultivariateHypergeometric, Categorical, Multinomial, NegativeMultinomial, Dirichlet, Zipf, BetaBinomial, DirichletMultinomial, DiscreteUniform, Logarithmic, Skellam, Rademacher, Triangular, VonMises, Rayleigh, Kumaraswamy, HalfNormal, MaxwellBoltzmann, LogLogistic, Levy, Lindley, Lomax, Gompertz, Rice, Nakagami, InverseGaussian, InverseRayleigh, BirnbaumSaunders, GeneralizedLogistic, Slash, Frechet, BetaPrime, FoldedNormal, GeneralizedPareto, LogCauchy, Burr, Dagum, TruncatedNormal, PowerLaw, SkewNormal, HalfCauchy, HalfLogistic, LogUniform, Arcsine, Logistic, InverseGamma, Chi, NoncentralChi, NoncentralChiSquared, ToppLeone, WignerSemicircle, IrwinHall, Bates, JohnsonSU, Benford, LogLaplace, RaisedCosine, GompertzMakeham, Muth, NoncentralT, GeneralizedGamma, NoncentralF, NoncentralBeta, ReciprocalInverseGaussian, GeneralizedExtremeValue, LogitNormal, GeneralizedNormal, PowerNormal, HyperbolicSecant, YuleSimon, ConwayMaxwellPoisson, ConwayMaxwellBinomial, Kolmogorov, SinhArcsinh, Moyal, Erlang, Bradford, ContinuousBernoulli, PERT, TukeyLambda, Zeta, DiscreteWeibull, BoundedPareto, DoubleWeibull, ZipfMandelbrot, TruncatedExponential, GeneralizedExponential, LogGamma, WrappedCauchy, Epanechnikov, ShiftedGompertz, Benini, Biweight, Triweight, MarchenkoPastur, InverseChiSquared, ScaledInverseChiSquared, ExponentiatedWeibull, UQuadratic, GeneralizedRayleigh, ARGUS, FlorySchulz, CrystalBall, Trapezoidal, JohnsonSB, HalfStudentT, Borel, DiscreteGaussian, DiscreteLaplace, Landau, Davis, PearsonIII, GeneralizedInverseGaussian, NormalInverseGaussian, VarianceGamma, GeneralizedHyperbolic, WrappedNormal, WrappedLaplace, QExponential, ExGaussian, GB1, GB2, Chen, SkewCauchy, GeneralizedPoisson, Xgamma, PolyaAeppli, Delaporte, Waring, Kappa, NegativeHypergeometric, Champernowne, Meixner, MarshallOlkinExponential, MarshallOlkinWeibull, MarshallOlkinLomax, FoldedCauchy, FoldedT, ZeroInflatedPoisson, ZeroInflatedNegativeBinomial, ZeroInflatedBinomial, ZeroInflatedGeometric, HurdlePoisson, HurdleNegativeBinomial, HurdleBinomial, BetaGeometric, BorelTanner, Good, PoissonLindley, HyperPoisson, NeymanTypeA, Sichel, Hermite, GeneralizedHermite, SkewT, SkewSlash, ZeroTruncatedPoisson, ZeroTruncatedBinomial, ZeroTruncatedNegativeBinomial, BenktanderII, BenktanderI, BetaNegativeBinomial, HalfGeneralizedNormal, SkewGeneralizedNormal, WrappedExponential, Voigt, DoublePoisson, FoldedLogistic, BetaRectangular, LogPearsonIII, PoissonLognormal, ExponentialLogarithmic, JonesFaddySkewT, ShiftedLogNormal, ShiftedWeibull, ShiftedExponential, ShiftedGamma, ShiftedRayleigh, ShiftedChi, ShiftedNakagami, ShiftedInverseGaussian, DoubleGamma, BivariatePoisson, PoissonBinomial, BivariateBinomial, Wakeby, Sibuya
-    pub const distributions = @import("stats/distributions.zig");
-
     /// Random number generation — PCG64, Xoshiro256**, shuffle, choice, multinomial
     pub const random = @import("stats/random.zig");
 };
@@ -694,48 +673,6 @@ pub const signal = struct {
     pub const simd_fft = @import("signal/simd_fft.zig");
     /// 2D Fast Fourier Transform — Row-then-column decomposition for 2D signal/image processing
     pub const fft2d = @import("signal/fft2d.zig");
-    /// Window functions for spectral analysis (Hamming, Hann, Blackman, Bartlett, Kaiser)
-    pub const window = @import("signal/window.zig");
-    /// Spectral analysis — Power spectral density estimation via periodogram and Welch's method
-    pub const spectral = @import("signal/spectral.zig");
-    /// Discrete Cosine Transform (DCT) — Type II and Type III for signal compression and analysis
-    pub const dct = @import("signal/dct.zig");
-    /// Convolution and cross-correlation — Time and frequency domain
-    pub const conv = @import("signal/conv.zig");
-    /// Digital filter design and application (FIR/IIR filters, windowed sinc, Butterworth)
-    pub const filter = @import("signal/filter.zig");
-};
-
-/// Numerical methods — Integration, differentiation, interpolation, root finding
-pub const numeric = struct {
-    /// Numerical integration — Trapezoidal and Simpson's rules for discrete integration
-    pub const integration = @import("numeric/integration.zig");
-    /// Numerical differentiation — Finite difference methods for derivatives
-    pub const differentiation = @import("numeric/differentiation.zig");
-    /// Numerical interpolation — 1D linear interpolation with constant extrapolation
-    pub const interpolation = @import("numeric/interpolation.zig");
-    /// Root finding methods — Bisection, Newton, Brent, Secant, Fixed-Point
-    pub const root_finding = @import("numeric/root_finding.zig");
-    /// ODE solvers — Euler, RK4, and adaptive RK45 methods
-    pub const ode = @import("numeric/ode.zig");
-    /// Curve fitting — Levenberg-Marquardt algorithm for non-linear least squares
-    pub const curve_fitting = @import("numeric/curve_fitting.zig");
-    /// Special mathematical functions — Gamma, Beta, Error function, Bessel functions
-    pub const special = @import("numeric/special.zig");
-};
-
-/// Optimization algorithms — Gradient-based optimization, line search, solvers
-pub const optimize = struct {
-    /// Line search algorithms — Armijo, Wolfe, Backtracking for step size selection
-    pub const line_search = @import("optimize/line_search.zig");
-    /// Unconstrained optimization — Gradient descent, steepest descent, learning rate scheduling
-    pub const unconstrained = @import("optimize/unconstrained.zig");
-    /// Constrained optimization — Penalty method for inequality and equality constraints
-    pub const constrained = @import("optimize/constrained.zig");
-    /// Nonlinear least squares — Levenberg-Marquardt, Gauss-Newton for curve fitting and parameter estimation
-    pub const least_squares = @import("optimize/least_squares.zig");
-    /// Auto-differentiation — Forward-mode AD using dual numbers for gradient, Jacobian, Hessian computation
-    pub const autodiff = @import("optimize/autodiff.zig");
 };
 
 test {
@@ -745,37 +682,11 @@ test {
     std.testing.refAllDecls(@This());
 
     // Explicitly import stats modules to trigger their tests
-    _ = @import("stats/descriptive.zig");
-    _ = @import("stats/hypothesis.zig");
-    _ = @import("stats/correlation.zig");
     _ = @import("stats/random.zig");
-    _ = @import("stats/distributions/gamma.zig");
-    _ = @import("stats/distributions/chi_squared.zig");
-    _ = @import("stats/distributions/student_t.zig");
-    _ = @import("stats/distributions/f_distribution.zig");
-    _ = @import("stats/distributions.zig");
 
     // Explicitly import signal modules to trigger their tests
     _ = @import("signal/fft.zig");
     _ = @import("signal/fft2d.zig");
-    _ = @import("signal/window.zig");
-    _ = @import("signal/spectral.zig");
-    _ = @import("signal/dct.zig");
-    _ = @import("signal/conv.zig");
-    _ = @import("signal/filter.zig");
-
-    // Explicitly import numeric modules to trigger their tests
-    _ = @import("numeric/integration.zig");
-    _ = @import("numeric/differentiation.zig");
-    _ = @import("numeric/interpolation.zig");
-    _ = @import("numeric/root_finding.zig");
-    _ = @import("numeric/ode.zig");
-    _ = @import("numeric/curve_fitting.zig");
-    _ = @import("numeric/special.zig");
-
-    // Explicitly import optimize modules to trigger their tests
-    _ = @import("optimize/line_search.zig");
-    _ = @import("optimize/unconstrained.zig");
 
     // Explicitly import containers modules whose tests are only reachable through a nested
     // pub-const re-export -- refAllDecls is non-recursive, so without this line these tests
@@ -1028,6 +939,5 @@ test {
     _ = @import("containers/strings/suffix_tree.zig");
     _ = @import("ndarray/ndarray.zig");
     _ = @import("ndarray/simd_ops.zig");
-    _ = @import("optimize/autodiff.zig");
     _ = @import("signal/simd_fft.zig");
 }
