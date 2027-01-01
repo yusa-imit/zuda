@@ -169,6 +169,8 @@ pub fn LRUCache(
                 .value = value,
             };
 
+            errdefer self.allocator.destroy(entry);
+
             try self.map.put(key, entry);
             self.addToHead(entry);
             return null;
@@ -643,6 +645,19 @@ test "LRUCache: multiple pins stack" {
     // Now both can be evicted
     _ = try cache.put(4, 40);
     try cache.validate();
+}
+
+test "LRUCache: nothing is lost when there is no memory for the map" {
+    const Steps = struct {
+        fn run(allocator: std.mem.Allocator) !void {
+            const Cache = LRUCache(u32, u32, std.hash_map.AutoContext(u32), null);
+            var cache = Cache.init(allocator, 20);
+            defer cache.deinit();
+            for (0..30) |key| _ = try cache.put(@intCast(key), 1);
+            try cache.validate();
+        }
+    };
+    try std.testing.checkAllAllocationFailures(std.testing.allocator, Steps.run, .{});
 }
 
 test "LRUCache: pin non-existent key" {

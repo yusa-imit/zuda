@@ -30,6 +30,9 @@ that is gone.
 - The program `zuda` and `zig build run`. It printed three lines about the library.
 
 ### Fixed
+- `editDistance`, `editDistanceWithEdits` and `damerauLevenshteinDistance` crashed when memory ran out on
+  their way, because they freed rows that they did not have yet. Now it is `error.OutOfMemory`.
+- `LRUCache.put` lost the memory of an entry when there was none for its map.
 - `zig build test` runs every test there is. 343 failed and were left out before (#93). All but three
   are gone with their code, and those three, of `damerauLevenshteinDistance`, expected a wrong number.
 - `zig build` compiles the library for the target. It compiled nothing but the program before, so the
