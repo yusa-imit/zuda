@@ -1,5 +1,6 @@
 const std = @import("std");
 const Allocator = std.mem.Allocator;
+const Table = @import("../table.zig").Table;
 
 /// Damerau-Levenshtein Distance
 ///
@@ -38,22 +39,15 @@ pub fn distance(allocator: Allocator, a: []const u8, b: []const u8) !usize {
     const n = b.len;
 
     // Allocate DP table (m+1) x (n+1)
-    const dp = try allocator.alloc([]usize, m + 1);
-    defer {
-        for (dp) |row| allocator.free(row);
-        allocator.free(dp);
-    }
-
-    for (0..m + 1) |i| {
-        dp[i] = try allocator.alloc(usize, n + 1);
-    }
+    var dp: Table = try .init(allocator, m + 1, n + 1);
+    defer dp.deinit(allocator);
 
     // Initialize base cases
     for (0..m + 1) |i| {
-        dp[i][0] = i; // Delete all characters from a
+        dp.at(i, 0).* = i; // Delete all characters from a
     }
     for (0..n + 1) |j| {
-        dp[0][j] = j; // Insert all characters from b
+        dp.at(0, j).* = j; // Insert all characters from b
     }
 
     // Fill DP table
@@ -62,23 +56,23 @@ pub fn distance(allocator: Allocator, a: []const u8, b: []const u8) !usize {
             const cost: usize = if (a[i - 1] == b[j - 1]) 0 else 1;
 
             // Standard operations: insert, delete, substitute
-            dp[i][j] = @min(
+            dp.at(i, j).* = @min(
                 @min(
-                    dp[i - 1][j] + 1, // Delete from a
-                    dp[i][j - 1] + 1, // Insert into a
+                    dp.at(i - 1, j).* + 1, // Delete from a
+                    dp.at(i, j - 1).* + 1, // Insert into a
                 ),
-                dp[i - 1][j - 1] + cost, // Substitute
+                dp.at(i - 1, j - 1).* + cost, // Substitute
             );
 
             // Transposition: swap adjacent characters
             // Check if current and previous characters are swapped
             if (i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]) {
-                dp[i][j] = @min(dp[i][j], dp[i - 2][j - 2] + 1);
+                dp.at(i, j).* = @min(dp.at(i, j).*, dp.at(i - 2, j - 2).* + 1);
             }
         }
     }
 
-    return dp[m][n];
+    return dp.at(m, n).*;
 }
 
 /// Compute normalized Damerau-Levenshtein distance in range [0, 1]
@@ -142,6 +136,15 @@ pub fn findAllSimilar(allocator: Allocator, target: []const u8, candidates: []co
 }
 
 // Tests
+
+test "damerau_levenshtein: without memory it is an error and nothing else" {
+    const Words = struct {
+        fn compare(allocator: Allocator) !void {
+            _ = try distance(allocator, "kitten", "sitting");
+        }
+    };
+    try std.testing.checkAllAllocationFailures(std.testing.allocator, Words.compare, .{});
+}
 
 test "damerau_levenshtein: identical strings" {
     const allocator = std.testing.allocator;

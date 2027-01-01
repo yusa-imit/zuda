@@ -1,5 +1,6 @@
 const std = @import("std");
 const Allocator = std.mem.Allocator;
+const Table = @import("../table.zig").Table;
 
 /// Edit Distance (Levenshtein Distance)
 ///
@@ -24,49 +25,9 @@ pub const Edit = struct {
 };
 
 /// Compute Levenshtein distance
-/// Time: O(m*n) | Space: O(m*n)
+/// Time: O(m*n) | Space: O(min(m,n))
 pub fn distance(allocator: Allocator, a: []const u8, b: []const u8) !usize {
-    if (a.len == 0) return b.len;
-    if (b.len == 0) return a.len;
-    const m = a.len;
-    const n = b.len;
-
-    // Allocate DP table
-    const dp = try allocator.alloc([]usize, m + 1);
-    defer {
-        for (dp) |row| allocator.free(row);
-        allocator.free(dp);
-    }
-
-    for (0..m + 1) |i| {
-        dp[i] = try allocator.alloc(usize, n + 1);
-    }
-
-    // Initialize base cases
-    for (0..m + 1) |i| {
-        dp[i][0] = i; // Delete all characters from a
-    }
-    for (0..n + 1) |j| {
-        dp[0][j] = j; // Insert all characters from b
-    }
-
-    // Fill DP table
-    for (1..m + 1) |i| {
-        for (1..n + 1) |j| {
-            const cost: usize = if (a[i - 1] == b[j - 1]) 0 else 1;
-
-            dp[i][j] = @min(
-                @min(
-                    dp[i - 1][j] + 1, // Delete from a
-                    dp[i][j - 1] + 1, // Insert into a
-                ),
-                dp[i - 1][j - 1] + cost, // Substitute
-            );
-        }
-    }
-
-    const result = dp[m][n];
-    return result;
+    return distanceOptimized(allocator, a, b);
 }
 
 /// Compute edit distance with space optimization
@@ -123,38 +84,31 @@ pub fn distanceWithEdits(allocator: Allocator, a: []const u8, b: []const u8) !st
     const n = b.len;
 
     // Build DP table
-    const dp = try allocator.alloc([]usize, m + 1);
-    defer {
-        for (dp) |row| allocator.free(row);
-        allocator.free(dp);
-    }
+    var dp: Table = try .init(allocator, m + 1, n + 1);
+    defer dp.deinit(allocator);
 
     for (0..m + 1) |i| {
-        dp[i] = try allocator.alloc(usize, n + 1);
-    }
-
-    for (0..m + 1) |i| {
-        dp[i][0] = i;
+        dp.at(i, 0).* = i;
     }
     for (0..n + 1) |j| {
-        dp[0][j] = j;
+        dp.at(0, j).* = j;
     }
 
     for (1..m + 1) |i| {
         for (1..n + 1) |j| {
             const cost: usize = if (a[i - 1] == b[j - 1]) 0 else 1;
 
-            dp[i][j] = @min(
+            dp.at(i, j).* = @min(
                 @min(
-                    dp[i - 1][j] + 1,
-                    dp[i][j - 1] + 1,
+                    dp.at(i - 1, j).* + 1,
+                    dp.at(i, j - 1).* + 1,
                 ),
-                dp[i - 1][j - 1] + cost,
+                dp.at(i - 1, j - 1).* + cost,
             );
         }
     }
 
-    const dist = dp[m][n];
+    const dist = dp.at(m, n).*;
 
     // Backtrack to reconstruct edits
     var edits: std.ArrayList(Edit) = .empty;
@@ -180,7 +134,7 @@ pub fn distanceWithEdits(allocator: Allocator, a: []const u8, b: []const u8) !st
             var min_op: EditOp = .substitute;
 
             if (i > 0) {
-                const del_cost = dp[i - 1][j];
+                const del_cost = dp.at(i - 1, j).*;
                 if (del_cost < min_cost) {
                     min_cost = del_cost;
                     min_op = .delete;
@@ -188,7 +142,7 @@ pub fn distanceWithEdits(allocator: Allocator, a: []const u8, b: []const u8) !st
             }
 
             if (j > 0) {
-                const ins_cost = dp[i][j - 1];
+                const ins_cost = dp.at(i, j - 1).*;
                 if (ins_cost < min_cost) {
                     min_cost = ins_cost;
                     min_op = .insert;
@@ -196,7 +150,7 @@ pub fn distanceWithEdits(allocator: Allocator, a: []const u8, b: []const u8) !st
             }
 
             if (i > 0 and j > 0) {
-                const sub_cost = dp[i - 1][j - 1];
+                const sub_cost = dp.at(i - 1, j - 1).*;
                 if (sub_cost < min_cost) {
                     min_cost = sub_cost;
                     min_op = .substitute;
@@ -268,6 +222,17 @@ pub fn withinThreshold(allocator: Allocator, a: []const u8, b: []const u8, thres
 // ============================================================================
 // Tests
 // ============================================================================
+
+test "Edit distance: without memory it is an error and nothing else" {
+    const Words = struct {
+        fn compare(allocator: Allocator) !void {
+            _ = try distance(allocator, "kitten", "sitting");
+            const result = try distanceWithEdits(allocator, "kitten", "sitting");
+            allocator.free(result.edits);
+        }
+    };
+    try std.testing.checkAllAllocationFailures(std.testing.allocator, Words.compare, .{});
+}
 
 test "Edit distance: empty strings" {
     try std.testing.expectEqual(0, try distance(std.testing.allocator, "", ""));
