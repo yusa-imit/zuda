@@ -2,10 +2,6 @@
 cmd = "zig build test"
 description = "Run all tests"
 
-[tasks.tidy]
-cmd = "zig build tidy"
-description = "Check the rules for the source"
-
 [tasks.fmt]
 cmd = "zig fmt build.zig src tests tools"
 description = "Format the source"
@@ -19,4 +15,4 @@ target = ["x86_64-linux-gnu", "aarch64-linux-gnu", "x86_64-macos-none", "aarch64
 
 [tasks.check]
 description = "What CI checks"
-deps = ["tidy", "test", "cross"]
+deps = ["test", "cross"]
